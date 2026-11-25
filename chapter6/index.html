@@ -1,0 +1,1744 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 6 · Statistical Inference | BPMNK2033</title>
+<meta name="description" content="BPMNK2033 Business Intelligence & Data Analytics — Chapter 6: Statistical Inference. Interactive hypothesis-testing slides with live t- and z-tests, sampling and Type I/II error simulations, and practical-significance tools.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#e9eef6; --paper:#ffffff; --ink:#0f172a; --muted:#475569; --soft:#64748b; --line:#e2e8f0; --line2:#cbd5e1;
+  --blue:#2563eb; --teal:#0d9488; --violet:#7c3aed; --amber:#d97706; --orange:#ea580c; --green:#16a34a;
+  --rose:#e11d48; --pink:#db2777; --cyan:#0891b2; --indigo:#4f46e5; --xl:#107c41;
+  --acc:var(--blue);
+  --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+body{overflow:hidden;background:radial-gradient(1200px 600px at 10% 0%,#dbeafe 0,transparent 60%),radial-gradient(900px 600px at 100% 100%,#fce7f3 0,transparent 55%),var(--bg)}
+button{font-family:inherit}
+/* ---------- stage ---------- */
+#viewport{position:fixed;inset:0 0 58px 0;display:flex;align-items:center;justify-content:center}
+#deck{width:1280px;height:720px;position:relative;transform-origin:center center;flex:none}
+.slide{position:absolute;inset:0;background:var(--paper);border-radius:22px;box-shadow:0 30px 80px -30px rgba(15,23,42,.35),0 2px 6px rgba(15,23,42,.06);
+  padding:44px 56px 64px;overflow:hidden;opacity:0;visibility:hidden;transform:translateX(40px) scale(.985);transition:opacity .45s ease,transform .45s cubic-bezier(.2,.7,.2,1),visibility 0s .45s}
+.slide.active{opacity:1;visibility:visible;transform:none;transition:opacity .45s ease,transform .45s cubic-bezier(.2,.7,.2,1)}
+.slide.prev{transform:translateX(-40px) scale(.985)}
+.slide::before{content:"";position:absolute;left:0;top:0;right:0;height:6px;background:linear-gradient(90deg,var(--acc),color-mix(in srgb,var(--acc) 40%,#fff))}
+.slide::after{content:"";position:absolute;right:-120px;top:-120px;width:340px;height:340px;border-radius:50%;background:color-mix(in srgb,var(--acc) 9%,transparent);pointer-events:none}
+[data-acc=blue]{--acc:var(--blue)}[data-acc=teal]{--acc:var(--teal)}[data-acc=violet]{--acc:var(--violet)}[data-acc=amber]{--acc:var(--amber)}
+[data-acc=orange]{--acc:var(--orange)}[data-acc=green]{--acc:var(--green)}[data-acc=rose]{--acc:var(--rose)}[data-acc=pink]{--acc:var(--pink)}
+[data-acc=cyan]{--acc:var(--cyan)}[data-acc=indigo]{--acc:var(--indigo)}[data-acc=xl]{--acc:var(--xl)}
+.kicker{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);margin-bottom:6px}
+.kicker::before{content:"";width:18px;height:3px;border-radius:2px;background:var(--acc)}
+h1,h2,h3{margin:0;letter-spacing:-.02em}
+h2{font-size:38px;font-weight:800;line-height:1.1;margin-bottom:18px}
+h2 .fn{font-family:var(--mono);color:var(--acc);font-weight:700}
+h3{font-size:18px;font-weight:700;margin-bottom:8px}
+p{margin:0 0 12px;line-height:1.55;font-size:17px;color:var(--muted)}
+.lead{font-size:19px;color:#334155}
+code,.code{font-family:var(--mono);font-size:.92em}
+/* show >=, <=, <> exactly as typed (JetBrains Mono would draw them as ≥ ≤ ≠) */
+*,*::before,*::after{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
+.cols{display:grid;grid-template-columns:1fr 1.25fr;gap:32px;align-items:start}
+.cols.even{grid-template-columns:1fr 1fr}
+.cols.wide-r{grid-template-columns:.86fr 1.5fr}
+.syntax{font-family:var(--mono);font-size:17px;background:#0f172a;color:#e2e8f0;padding:14px 16px;border-radius:12px;margin:4px 0 14px;line-height:1.5;overflow-x:auto}
+.syntax .f{color:#7dd3fc;font-weight:700}.syntax .a{color:#fcd34d}.syntax .o{color:#94a3b8}.syntax .s{color:#86efac}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.tint{background:color-mix(in srgb,var(--acc) 7%,#fff);border-color:color-mix(in srgb,var(--acc) 25%,#fff)}
+.callout{border-left:4px solid var(--acc);background:color-mix(in srgb,var(--acc) 7%,#fff);padding:10px 14px;border-radius:0 12px 12px 0;font-size:15px;color:#334155;line-height:1.5;margin:10px 0}
+.callout b{color:var(--ink)}
+.callout.warn{--acc:var(--rose)}
+ul.tidy{margin:0;padding:0;list-style:none}
+ul.tidy li{position:relative;padding:6px 0 6px 26px;font-size:16.5px;line-height:1.45;color:#334155}
+ul.tidy li::before{content:"";position:absolute;left:4px;top:13px;width:10px;height:10px;border-radius:3px;background:var(--acc);transform:rotate(45deg)}
+.pill{display:inline-block;font-family:var(--mono);font-size:13px;font-weight:600;padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--acc) 12%,#fff);color:color-mix(in srgb,var(--acc) 80%,#000);border:1px solid color-mix(in srgb,var(--acc) 30%,#fff)}
+.foot{position:absolute;left:56px;right:56px;bottom:18px;display:flex;justify-content:space-between;font-size:12px;color:var(--soft);pointer-events:none}
+table.mini{border-collapse:collapse;width:100%;font-size:15px}
+table.mini th,table.mini td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.mini th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft);font-weight:700}
+table.mini td code{color:var(--acc);font-weight:600}
+/* ---------- chrome ---------- */
+#progress{position:fixed;left:0;top:0;height:4px;background:linear-gradient(90deg,var(--blue),var(--violet),var(--pink),var(--orange));width:0;transition:width .4s ease;z-index:30}
+#hud{position:fixed;right:16px;bottom:14px;display:flex;gap:8px;align-items:center;z-index:30}
+#hud button,#hud .count{height:38px;min-width:38px;border-radius:12px;border:1px solid var(--line2);background:rgba(255,255,255,.92);backdrop-filter:blur(6px);color:var(--ink);font-size:15px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0 10px;box-shadow:0 4px 14px -6px rgba(15,23,42,.25)}
+#hud button:hover{border-color:var(--blue);color:var(--blue)}
+#hud .count{cursor:default;font-variant-numeric:tabular-nums;font-size:13px}
+#timer{font-variant-numeric:tabular-nums;font-size:13px!important}
+#timer.over{color:var(--rose)!important;border-color:var(--rose)!important}
+#menu{position:fixed;left:0;top:0;bottom:0;width:340px;background:#fff;box-shadow:20px 0 60px -20px rgba(15,23,42,.35);z-index:40;transform:translateX(-105%);transition:transform .3s ease;overflow-y:auto;padding:20px 14px}
+#menu.open{transform:none}
+#menu h4{margin:4px 10px 12px;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--soft)}
+#menu a{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;color:var(--ink);text-decoration:none;font-size:14.5px;font-weight:500}
+#menu a:hover{background:#f1f5f9}
+#menu a.cur{background:#eff6ff;color:var(--blue);font-weight:700}
+#menu a .n{width:26px;height:26px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;flex:none}
+#scrim{position:fixed;inset:0;background:rgba(15,23,42,.25);z-index:35;display:none}
+#scrim.show{display:block}
+#help{position:fixed;left:16px;bottom:14px;font-size:12px;color:var(--soft);z-index:30;background:rgba(255,255,255,.8);padding:6px 10px;border-radius:10px;border:1px solid var(--line)}
+kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:#fff;color:var(--ink)}
+/* ---------- title ---------- */
+.title-slide{background:linear-gradient(135deg,#0b3d2e 0%,#107c41 45%,#16a34a 100%)!important;color:#fff}
+.title-slide::before{display:none}
+.title-slide::after{background:rgba(255,255,255,.07);width:520px;height:520px;right:-160px;top:-160px}
+.title-slide .kicker{color:#bbf7d0}.title-slide .kicker::before{background:#bbf7d0}
+.title-slide h1{font-size:64px;line-height:1.02;font-weight:800;margin:14px 0 18px;max-width:700px}
+.title-slide h1 span{color:#bbf7d0}
+.title-slide p{color:#dcfce7;font-size:20px;max-width:600px}
+.title-meta{position:absolute;left:56px;bottom:56px;display:flex;gap:28px;font-size:14px;color:#dcfce7}
+.title-meta b{display:block;color:#fff;font-size:16px}
+.floaters{position:absolute;right:40px;top:120px;width:400px;height:480px}
+.floater{position:absolute;font-family:var(--mono);font-size:17px;font-weight:600;background:rgba(255,255,255,.96);color:#0f172a;padding:10px 14px;border-radius:12px;box-shadow:0 18px 40px -16px rgba(0,0,0,.45);animation:bob 6s ease-in-out infinite;white-space:nowrap}
+.floater i{font-style:normal;color:var(--xl)}
+.floater.b{animation-delay:-1.5s}.floater.c{animation-delay:-3s}.floater.d{animation-delay:-4.5s}.floater.e{animation-delay:-2.2s}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+/* ---------- agenda ---------- */
+.agenda{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin-top:22px}
+.ag{border-radius:16px;padding:16px 14px;color:#fff;min-height:250px;display:flex;flex-direction:column;position:relative;overflow:hidden;transition:transform .2s}
+.ag:hover{transform:translateY(-4px)}
+.ag .t{font-family:var(--mono);font-size:13px;opacity:.9}
+.ag .h{font-size:18px;font-weight:800;margin:8px 0 6px;line-height:1.2}
+.ag .d{font-size:13.5px;opacity:.95;line-height:1.45}
+.ag .m{margin-top:auto;font-size:30px;font-weight:800;opacity:.9}
+.ag .m small{font-size:13px;font-weight:600}
+.bar70{display:flex;height:14px;border-radius:8px;overflow:hidden;margin-top:18px}
+/* ---------- outcomes ---------- */
+.oc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:8px}
+.oc{border-radius:16px;padding:18px;border:1px solid var(--line);background:#fff;position:relative}
+.oc .num{width:34px;height:34px;border-radius:10px;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;margin-bottom:10px}
+.oc h3{font-size:17px}
+.oc p{font-size:14.5px;margin:0}
+.oc .fns{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px}
+/* ---------- anatomy ---------- */
+.anat{font-family:var(--mono);font-size:44px;font-weight:700;display:flex;flex-wrap:wrap;gap:2px;padding:26px 24px;background:#0f172a;border-radius:18px;color:#e2e8f0;margin:6px 0 16px}
+.anat span{padding:4px 6px;border-radius:8px;cursor:pointer;transition:background .15s,transform .15s;position:relative}
+.anat span:hover,.anat span.on{background:rgba(255,255,255,.12);transform:translateY(-2px)}
+.anat .p-eq{color:#fda4af}.anat .p-fn{color:#7dd3fc}.anat .p-br{color:#cbd5e1}.anat .p-rg{color:#fcd34d}.anat .p-cm{color:#94a3b8}.anat .p-tx{color:#86efac}.anat .p-lt{color:#c4b5fd}
+.anat.small{font-size:30px;padding:20px}
+.anat-explain{min-height:90px;display:flex;gap:14px;align-items:flex-start}
+.anat-explain .big{font-family:var(--mono);font-size:22px;font-weight:700;color:var(--acc);min-width:120px}
+/* ---------- sheet widget ---------- */
+.sheet-w{border:1px solid var(--line2);border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 10px 30px -18px rgba(15,23,42,.35)}
+.sheet-w .fbar{display:flex;align-items:center;gap:0;border-bottom:1px solid var(--line2);background:#f8fafc}
+.sheet-w .fbar .nm{font-family:var(--mono);font-size:12.5px;color:var(--soft);width:56px;text-align:center;border-right:1px solid var(--line2);padding:10px 0;font-weight:600}
+.sheet-w .fbar .fx{font-family:Georgia,serif;font-style:italic;color:var(--xl);font-weight:700;padding:0 10px;font-size:16px}
+.sheet-w .fbar input{flex:1;border:0;outline:0;background:#fff;font-family:var(--mono);font-size:15px;padding:10px 12px;color:var(--ink);min-width:0;border-left:1px solid var(--line)}
+.sheet-w .fbar input:focus{box-shadow:inset 0 -2px 0 var(--xl)}
+.sheet-w .fbar button{border:0;background:var(--xl);color:#fff;font-weight:700;font-size:13px;padding:0 14px;align-self:stretch;cursor:pointer}
+.sheet-w .fbar button:hover{filter:brightness(1.1)}
+.sheet-w .presets{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line);background:#fff}
+.sheet-w .presets button{font-family:var(--mono);font-size:12px;border:1px solid var(--line2);background:#f8fafc;border-radius:8px;padding:4px 8px;cursor:pointer;color:#334155;transition:all .15s}
+.sheet-w .presets button.mistake{border:1px dashed #fda4af;background:#fff1f2;color:#9f1239}
+.sheet-w .presets button.mistake::before{content:"✗ mistake · ";font-family:var(--sans);font-weight:700;font-size:11px}
+.sheet-w .presets button.mistake.on{border:1.5px solid var(--rose);background:#ffe4e6;color:#9f1239}
+.sheet-w .presets button:not(.mistake):hover,.sheet-w .presets button.on:not(.mistake){border-color:var(--acc);color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,#fff)}
+.sheet-w .out{display:flex;align-items:center;gap:12px;padding:9px 12px;border-bottom:1px solid var(--line);min-height:44px;background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 6%,#fff),#fff)}
+.sheet-w .out .lbl{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+.sheet-w .out .val{font-family:var(--mono);font-size:20px;font-weight:700;color:var(--ink)}
+.sheet-w .out .val.err{color:var(--rose)}
+.sheet-w .out .msg{font-size:13px;color:var(--muted);line-height:1.35;flex:1}
+.sheet-w .out .msg.err{color:#9f1239}
+.sheet-w .out .fixbtn{flex:none;align-self:center;border:0;border-radius:999px;background:#15803d;color:#fff;font:700 13px var(--sans);padding:8px 14px;cursor:pointer;white-space:nowrap}
+.sheet-w .out .fixbtn:hover{background:#166534}
+.sheet-w .hint{font-size:12.5px;color:#92400e;background:#fffbeb;border-bottom:1px solid #fde68a;padding:6px 12px;display:none}
+.sheet-w .hint.show{display:block}
+.sheet-w .opts{display:flex;gap:14px;align-items:center;padding:6px 12px;font-size:13px;color:var(--muted);border-bottom:1px solid var(--line)}
+.sheet-w .opts label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.gridwrap{overflow:auto;max-height:396px}
+.slide[data-title="Formula playground"] .gridwrap{max-height:360px}
+table.grid{border-collapse:separate;border-spacing:0;font-size:12.5px;width:100%;font-variant-numeric:tabular-nums}
+table.grid th,table.grid td{border-right:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;padding:0 8px;height:17px;line-height:17px;white-space:nowrap;transition:background .2s,box-shadow .2s}
+table.grid thead th{position:sticky;top:0;background:#f1f5f9;color:#475569;font-weight:600;font-size:11.5px;text-align:center;z-index:2;height:22px}
+table.grid tbody th{background:#f1f5f9;color:#64748b;font-weight:600;font-size:11px;text-align:center;width:34px;position:sticky;left:0;z-index:1}
+table.grid td.num{text-align:right}
+table.grid td.hdr{font-weight:700;color:#0f172a;background:#f8fafc}
+table.grid td.used{background:color-mix(in srgb,var(--acc) 14%,#fff);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 40%,#fff)}
+table.grid td.hit{background:#fde68a!important;box-shadow:inset 0 0 0 2px #d97706!important;font-weight:700}
+table.grid td.scan{background:#bfdbfe!important}
+table.grid td.fillc{font-weight:700;text-align:center}
+table.grid td.good{color:#15803d;background:#f0fdf4}
+table.grid td.bad{color:#be123c;background:#fff1f2}
+table.grid td.neu{color:#1e3a8a;background:#eff6ff}
+table.grid td.f2{box-shadow:inset 0 0 0 2px var(--xl)!important}
+table.grid th.colsel{background:color-mix(in srgb,var(--acc) 22%,#f1f5f9);color:var(--ink)}
+.sheet-w.nogrid .gridwrap{display:none}
+/* ---------- quiz ---------- */
+.quiz{max-width:880px}
+.qmini .qhead{margin-bottom:6px}
+.qmini .qcard{padding:12px 14px;border-radius:14px}
+.qmini .qcard .qq{font-size:16px;margin-bottom:10px}
+.qmini .qopts{gap:7px}
+.qmini .qopt{padding:6px 9px;font-size:14px;border-radius:10px}
+.qmini .qopt code{font-size:12.5px}
+.qmini .qopt .L{width:22px;height:22px;font-size:12px}
+.qmini .qwhy{margin-top:8px;font-size:13.5px;padding:7px 10px;line-height:1.4}
+.qmini .qnav{margin-top:8px}
+.qmini .btn{padding:6px 14px;font-size:14px}
+.qhead{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.qdots{display:flex;gap:6px}
+.qdots i{width:28px;height:8px;border-radius:4px;background:var(--line)}
+.qdots i.cur{background:var(--acc)}.qdots i.ok{background:var(--green)}.qdots i.no{background:var(--rose)}
+.qscore{margin-left:auto;font-weight:700;color:var(--muted);font-size:14px}
+.qcard{border:1px solid var(--line);border-radius:18px;padding:22px 24px;background:#fff;box-shadow:0 14px 34px -22px rgba(15,23,42,.35)}
+.qcard .qq{font-size:22px;font-weight:700;line-height:1.35;margin-bottom:16px}
+.qcard .qq code{background:#f1f5f9;padding:1px 6px;border-radius:6px;color:#0f172a}
+.qopts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.qopt{text-align:left;border:2px solid var(--line);background:#fff;border-radius:14px;padding:12px 14px;font-size:16px;cursor:pointer;display:flex;gap:10px;align-items:flex-start;transition:all .15s;color:var(--ink);line-height:1.35}
+.qopt:hover:not(:disabled){border-color:var(--acc);background:color-mix(in srgb,var(--acc) 5%,#fff)}
+.qopt .L{flex:none;width:26px;height:26px;border-radius:8px;background:#f1f5f9;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:var(--muted)}
+.qopt code{font-size:14.5px}
+.qopt.right{border-color:var(--green);background:#f0fdf4}.qopt.right .L{background:var(--green);color:#fff}
+.qopt.wrong{border-color:var(--rose);background:#fff1f2}.qopt.wrong .L{background:var(--rose);color:#fff}
+.qopt:disabled{cursor:default}
+.qwhy{margin-top:14px;font-size:15px;color:#334155;padding:10px 14px;border-radius:12px;background:#f8fafc;display:none;line-height:1.5}
+.qwhy.show{display:block}
+.qnav{display:flex;justify-content:flex-end;margin-top:14px;gap:10px}
+.btn{border:0;border-radius:12px;padding:10px 18px;font-weight:700;font-size:15px;cursor:pointer;background:var(--acc);color:#fff;box-shadow:0 8px 20px -10px var(--acc)}
+.btn.ghost{background:#fff;color:var(--acc);border:2px solid var(--acc);box-shadow:none}
+.btn:disabled{opacity:.4;cursor:default}
+.qdone{text-align:center;padding:26px}
+.qdone .big{font-size:64px;font-weight:800;color:var(--acc)}
+/* ---------- misc components ---------- */
+.ops{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.op{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff}
+.op b{font-family:var(--mono);font-size:22px;color:var(--acc)}
+.op span{display:block;font-size:13px;color:var(--muted)}
+.tt{border-collapse:collapse;font-size:15px;margin-top:6px}
+.tt th,.tt td{padding:6px 12px;border:1px solid var(--line);text-align:center}
+.tt th{background:#f8fafc;font-size:12.5px;color:var(--soft)}
+.T{color:var(--green);font-weight:800}.F{color:var(--rose);font-weight:800}
+.errgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.errc{border-radius:14px;padding:14px;border:1px solid var(--line);background:#fff;cursor:pointer;transition:transform .15s,box-shadow .15s}
+.errc:hover{transform:translateY(-3px);box-shadow:0 14px 30px -18px rgba(15,23,42,.4)}
+.errc .code{font-family:var(--mono);font-weight:800;font-size:20px;color:var(--rose)}
+.errc p{font-size:13.5px;margin:6px 0 0;line-height:1.45}
+.errc .try{font-family:var(--mono);font-size:12px;color:var(--soft);margin-top:8px;display:block}
+.recap{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.rc{border-radius:14px;padding:14px;color:#fff}
+.rc b{font-family:var(--mono);font-size:17px;display:block;margin-bottom:4px}
+.rc span{font-size:13.5px;opacity:.95;line-height:1.4;display:block}
+.build{display:flex;flex-direction:column;gap:10px}
+.build label{font-size:13px;font-weight:700;color:var(--soft);text-transform:uppercase;letter-spacing:.06em}
+.build select{font-family:var(--sans);font-size:15px;padding:9px 10px;border-radius:10px;border:1px solid var(--line2);background:#fff;width:100%}
+.vparts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 10px}
+.vparts div{border-radius:10px;padding:8px 10px;font-size:13.5px;line-height:1.35;color:#334155;background:#f8fafc;border:1px solid var(--line)}
+.vparts b{font-family:var(--mono);display:block;font-size:13px}
+.dict td:first-child{font-family:var(--mono);font-weight:700;color:var(--acc);width:40px}
+.src{font-size:12px;color:var(--soft);margin-top:10px;line-height:1.4}
+.vh{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+.vh .card{font-size:14px;color:#334155;line-height:1.45}
+.arrowdemo{display:flex;gap:4px;margin:8px 0}
+.arrowdemo i{width:26px;height:18px;border-radius:4px;background:#e2e8f0}
+.arrowdemo i.k{background:var(--acc)}.arrowdemo i.r{background:#fcd34d}
+/* ---------- mobile: stacked scroll ---------- */
+body.mobile{overflow:auto}
+body.mobile #viewport{position:static;inset:auto;display:block;padding:12px 12px 90px}
+body.mobile #deck{width:auto;height:auto;transform:none!important}
+body.mobile .slide{position:relative;inset:auto;opacity:1;visibility:visible;transform:none;margin-bottom:16px;padding:28px 16px 40px;border-radius:18px}
+body.mobile .cols,body.mobile .cols.even,body.mobile .cols.wide-r,body.mobile .vh{grid-template-columns:minmax(0,1fr)!important;gap:18px}
+body.mobile .cols>*,body.mobile .vh>*,body.mobile .errgrid>*,body.mobile .oc-grid>*,body.mobile .qopts>*{min-width:0}
+body.mobile .slide{max-width:100%}
+body.mobile .sheet-w{max-width:100%}
+body.mobile .gridwrap{max-height:60vh;-webkit-overflow-scrolling:touch}
+body.mobile .gridwrap::before{content:"← swipe the table sideways to see all columns →";display:block;position:sticky;left:0;font-size:11px;color:#64748b;padding:4px 8px;background:#f8fafc;border-bottom:1px solid #e2e8f0}
+body.mobile .sheet-w .fbar input{font-size:16px}
+body.mobile table.grid{font-size:11px}
+body.mobile table.grid th,body.mobile table.grid td{padding:0 5px}
+body.mobile table.grid tbody th{width:24px}
+body.mobile .sheet-w .presets button{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left}
+body.mobile .sheet-w .out{flex-wrap:wrap}
+body.mobile .syntax{font-size:14px;white-space:pre-wrap;word-break:break-word}
+body.mobile .qcard{padding:16px}
+body.mobile .qcard .qq{font-size:18px}
+body.mobile .qopt span{min-width:0;overflow-wrap:anywhere}
+body.mobile .qopt code{white-space:normal;overflow-wrap:anywhere}
+body.mobile table.mini{font-size:14px}
+body.mobile table.mini td,body.mobile table.mini th{padding:6px}
+body.mobile .anat{font-size:22px;padding:14px}
+body.mobile .anat.small{font-size:16px}
+body.mobile p,body.mobile .callout,body.mobile li{overflow-wrap:anywhere}
+body.mobile .agenda{grid-template-columns:1fr 1fr}
+body.mobile .ag{min-height:0}
+body.mobile .oc-grid,body.mobile .errgrid,body.mobile .recap{grid-template-columns:1fr}
+body.mobile .qopts{grid-template-columns:1fr}
+body.mobile h2{font-size:28px}
+body.mobile .title-slide h1{font-size:40px}
+body.mobile .floaters{display:none}
+body.mobile .title-meta{position:static;margin-top:24px;flex-wrap:wrap}
+body.mobile .anat{font-size:24px}
+body.mobile .foot{position:static;margin-top:16px}
+body.mobile #help,body.mobile #hud .count,body.mobile #prevBtn,body.mobile #nextBtn,body.mobile #timer,body.mobile #fsBtn{display:none}
+body.mobile .ops{grid-template-columns:1fr 1fr}
+@media print{body{overflow:visible}#hud,#help,#progress,#menu{display:none}#viewport{position:static;display:block}#deck{transform:none!important;width:auto;height:auto}.slide{position:relative;opacity:1;visibility:visible;transform:none;page-break-after:always;box-shadow:none;border:1px solid #ddd;width:1280px;height:720px;margin:0 auto 20px}}
+
+/* ================= Chapter 4 & 5 additions ================= */
+.title-slide.viz{background:linear-gradient(135deg,#1e1b4b 0%,#4338ca 42%,#7c3aed 72%,#db2777 100%)!important}
+.title-slide.viz .kicker{color:#e0e7ff}.title-slide.viz .kicker::before{background:#e0e7ff}
+.title-slide.viz h1 span{color:#fbcfe8}
+.title-slide.viz p{color:#e0e7ff}
+.title-slide.viz .title-meta{color:#e0e7ff}
+.title-slide.partb{background:linear-gradient(135deg,#083344 0%,#0e7490 45%,#0d9488 75%,#4f46e5 100%)!important}
+.title-slide.partb .kicker{color:#ccfbf1}.title-slide.partb .kicker::before{background:#ccfbf1}
+.title-slide.partb h1 span{color:#a5f3fc}
+.title-slide.partb p{color:#ccfbf1}
+.vizfloat{position:absolute;right:48px;top:96px;width:430px;height:500px}
+.vizfloat .fc{position:absolute;background:rgba(255,255,255,.96);border-radius:16px;padding:12px;box-shadow:0 22px 50px -20px rgba(0,0,0,.55);animation:bob 6s ease-in-out infinite}
+.vizfloat .fc:nth-child(2){animation-delay:-1.6s}.vizfloat .fc:nth-child(3){animation-delay:-3.1s}.vizfloat .fc:nth-child(4){animation-delay:-4.4s}
+.vizfloat .fc b{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#64748b;margin-bottom:4px}
+/* controls */
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+.ctl .lab{font-size:12px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--soft);margin-right:2px}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:12px;overflow:hidden;background:#f8fafc;flex:none}
+.seg button{border:0;background:none;padding:7px 12px;font-weight:700;font-size:13.5px;color:var(--muted);cursor:pointer;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--acc);color:#fff}
+.seg button:not(.on):hover{color:var(--acc);background:#fff}
+.tg{border:1px solid var(--line2);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;background:#fff;cursor:pointer;color:var(--muted);transition:all .15s}
+.tg.on{background:color-mix(in srgb,var(--acc) 12%,#fff);border-color:var(--acc);color:color-mix(in srgb,var(--acc) 80%,#000)}
+.tg:hover{border-color:var(--acc)}
+.sbtn{border:0;border-radius:10px;padding:7px 14px;font-weight:700;font-size:13.5px;cursor:pointer;background:var(--acc);color:#fff;box-shadow:0 6px 16px -8px var(--acc)}
+.sbtn.ghost{background:#fff;color:var(--acc);border:1.5px solid var(--acc);box-shadow:none}
+.sbtn:disabled{opacity:.45;cursor:default}
+.chk{display:inline-flex;gap:6px;align-items:center;font-size:13.5px;color:#334155;cursor:pointer;font-weight:600}
+.chk input{accent-color:var(--acc);width:16px;height:16px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:0 10px 30px -22px rgba(15,23,42,.35)}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart text{font-family:var(--sans)}
+.out{font-size:14.5px;color:#334155;line-height:1.45;background:color-mix(in srgb,var(--acc) 6%,#fff);border:1px solid color-mix(in srgb,var(--acc) 22%,#fff);border-radius:12px;padding:9px 12px;min-height:42px}
+.out b{color:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:#334155;font-weight:600;margin:4px 0 6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.legend span.lg{cursor:pointer;padding:3px 8px;border-radius:999px;border:1px solid var(--line)}
+.legend span.lg.off{opacity:.35}
+.steps{margin:0;padding:0 0 0 0;list-style:none;counter-reset:st}
+.steps li{counter-increment:st;position:relative;padding:5px 0 5px 32px;font-size:14px;line-height:1.4;color:#334155}
+.steps li::before{content:counter(st);position:absolute;left:0;top:5px;width:22px;height:22px;border-radius:7px;background:var(--xl);color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.steps li b{color:var(--ink)}
+.xlsteps{border:1px solid #bbf7d0;background:#f0fdf4;border-radius:14px;padding:10px 14px}
+.xlsteps h3{font-size:14px;color:#166534;margin-bottom:4px;display:flex;align-items:center;gap:6px}
+.xlsteps h3::before{content:"X";display:inline-flex;width:20px;height:20px;border-radius:5px;background:#107c41;color:#fff;font-size:12px;align-items:center;justify-content:center;font-weight:800}
+.mini-def{display:grid;gap:8px}
+.mini-def>div{border-left:4px solid var(--acc);background:#f8fafc;border-radius:0 10px 10px 0;padding:8px 12px;font-size:14.5px;line-height:1.45;color:#334155}
+.mini-def>div b{color:var(--ink)}
+#tip{position:fixed;z-index:60;pointer-events:none;background:#0f172a;color:#f8fafc;font-size:13px;line-height:1.4;padding:8px 10px;border-radius:10px;box-shadow:0 12px 30px -10px rgba(0,0,0,.5);display:none;max-width:280px}
+#tip b{color:#fff}#tip .k{color:#94a3b8}
+/* outcomes */
+.lo-wrap{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.lo-col h3{display:flex;align-items:center;gap:10px;font-size:17px}
+.lo-col h3 .tag{font-size:12px;font-weight:800;color:#fff;border-radius:8px;padding:3px 8px}
+.lo{display:flex;gap:12px;align-items:flex-start;padding:9px 12px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:#fff;transition:transform .15s}
+.lo:hover{transform:translateX(4px)}
+.lo code{flex:none;font-weight:800;font-size:12.5px;padding:3px 7px;border-radius:7px;color:#fff}
+.lo span{font-size:14.5px;line-height:1.4;color:#334155}
+/* roadmap */
+.road{display:grid;gap:18px;margin-top:6px}
+.road .rw{border:1px solid var(--line);border-radius:18px;padding:14px 16px;background:#fff}
+.road .rw h3{display:flex;align-items:center;gap:10px}
+.road .rw h3 small{font-weight:600;color:var(--soft);font-size:13px}
+.blocks{display:flex;gap:6px;margin-top:8px}
+.blk{border-radius:12px;padding:10px 10px;color:#fff;cursor:pointer;min-width:0;transition:transform .15s,filter .15s;display:flex;flex-direction:column;gap:2px}
+.blk:hover{transform:translateY(-3px);filter:brightness(1.07)}
+.blk .t{font-family:var(--mono);font-size:11.5px;opacity:.9}
+.blk .h{font-size:14px;font-weight:800;line-height:1.2}
+.blk .d{font-size:12px;opacity:.95;line-height:1.3}
+/* sevens */
+.sevens{display:grid;grid-template-columns:repeat(10,1fr);gap:2px 6px;font-family:var(--mono);font-size:19px;font-weight:600;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 16px;user-select:none}
+.sevens span{text-align:center;line-height:1.25;color:#334155;transition:all .2s}
+.sevens.color span.s{color:#ea580c;font-weight:800}
+.sevens.size span.s{font-size:28px;font-weight:800;color:#0f172a;line-height:.9}
+.sevens.reveal span.s{background:#fde68a;border-radius:6px;box-shadow:0 0 0 2px #d97706}
+.sevens.hide{filter:blur(7px)}
+.stopw{font-family:var(--mono);font-size:42px;font-weight:800;color:var(--acc);font-variant-numeric:tabular-nums}
+.restab{width:100%;border-collapse:collapse;font-size:14.5px}
+.restab td{padding:6px 8px;border-bottom:1px solid var(--line)}
+.restab td:last-child{text-align:right;font-family:var(--mono);font-weight:700}
+/* spot it */
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.shake{animation:shake .25s 2}
+/* tables */
+table.dt{border-collapse:collapse;font-size:14px;width:100%;font-variant-numeric:tabular-nums}
+table.dt th,table.dt td{padding:6px 9px}
+table.dt td.n,table.dt th.n{text-align:right}
+table.dt .lbl{text-align:left}
+table.dt.hi thead th{font-size:12px;color:var(--soft);font-weight:700;border-bottom:1.5px solid #334155}
+table.dt.hi tbody tr:last-child td{border-bottom:1px solid var(--line)}
+table.dt.lo{border:3px double #111}
+table.dt.lo th,table.dt.lo td{border:2px solid #111;background:#fef9c3;font-weight:700;font-family:Georgia,serif}
+table.dt.lo thead th{background:#1d4ed8;color:#fff}
+table.dt.lo tbody tr:nth-child(even) td{background:#bbf7d0}
+.tdes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tdes .opt{border:2px solid var(--line);border-radius:14px;padding:10px;cursor:pointer;background:#fff;transition:all .15s;position:relative}
+.tdes .opt:hover{border-color:var(--acc)}
+.tdes .opt.pick{border-color:var(--rose);background:#fff1f2}
+.tdes .opt.best{border-color:var(--green);background:#f0fdf4}
+.tdes .opt .L{display:block;font-weight:800;color:var(--soft);font-size:12.5px;margin-bottom:4px}
+.tdes table{border-collapse:collapse;font-size:11px;width:100%;font-variant-numeric:tabular-nums}
+.tdes td,.tdes th{padding:3px 4px;white-space:nowrap;text-align:right}
+.tdes td:first-child,.tdes th:first-child{text-align:left}
+.dA td,.dA th{border:2px solid #0f172a}.dA table{border:3px solid #0f172a}
+.dB td,.dB th{border:1px solid #94a3b8}.dB thead th{background:#e2e8f0}.dB table{border:2px solid #475569}
+.dC td,.dC th{border-left:2px solid #334155;border-right:2px solid #334155}.dC thead th{border-bottom:2px solid #334155}
+.dD thead tr:first-child th.m{border-bottom:1px solid #94a3b8}.dD thead tr:last-child th{border-bottom:1.5px solid #334155}.dD td.tot,.dD th.tot{border-left:1px solid #94a3b8}.dD tr.pr td{border-top:1px solid #94a3b8}
+.xt{border-collapse:separate;border-spacing:3px;width:100%;font-variant-numeric:tabular-nums}
+.xt th{font-size:12.5px;color:var(--soft);font-weight:800;padding:6px 8px;text-align:right}
+.xt th.rl{text-align:left}
+.xt td{padding:9px 10px;text-align:right;font-family:var(--mono);font-size:16px;font-weight:700;border-radius:8px;cursor:pointer;transition:outline .1s}
+.xt td.rl{text-align:left;font-family:var(--sans);font-size:14.5px;color:var(--ink);cursor:default;background:#f8fafc}
+.xt td.tot{background:#f1f5f9;color:#334155}
+.xt td.sel{outline:3px solid #d97706}
+.xt td.na{color:#94a3b8}
+/* pivot builder */
+.pv{display:grid;grid-template-columns:1fr 250px;gap:14px}
+.pvpane{border:1px solid var(--line2);border-radius:12px;background:#fff;padding:10px 12px;font-size:13px}
+.pvpane h4{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:#166534}
+.pvpane .fld{display:flex;align-items:center;gap:6px;padding:3px 0;color:#334155;font-weight:600}
+.pvpane .fld i{width:14px;height:14px;border:1.5px solid #94a3b8;border-radius:3px;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:10px;color:#fff}
+.pvpane .fld i.on{background:#107c41;border-color:#107c41}
+.pvpane label{display:block;font-size:11px;font-weight:800;color:var(--soft);text-transform:uppercase;letter-spacing:.06em;margin:8px 0 3px}
+.pvpane select{width:100%;font:600 13px var(--sans);padding:6px 8px;border-radius:8px;border:1px solid var(--line2);background:#f8fafc}
+.pvt{border-collapse:collapse;font-size:14px;width:100%;font-variant-numeric:tabular-nums}
+.pvt th,.pvt td{padding:6px 9px;border-bottom:1px solid #e2e8f0;text-align:right;white-space:nowrap}
+.pvt th{background:#e8f5ee;color:#14532d;font-size:12.5px}
+.pvt td:first-child,.pvt th:first-child{text-align:left}
+.pvt tr.gt td{font-weight:800;border-top:1.5px solid #14532d}
+.pvt td.gt{font-weight:800}
+/* chooser */
+.choose{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.chc{border:1px solid var(--line);border-radius:14px;padding:11px 12px;background:#fff;display:flex;flex-direction:column;gap:8px}
+.chc.ok{border-color:var(--green);background:#f0fdf4}.chc.no{border-color:var(--rose);background:#fff1f2}
+.chc .q{font-size:16px;font-weight:700;line-height:1.35;color:var(--ink)}
+.chc .opts{display:flex;flex-wrap:wrap;gap:5px}
+.chc .opts button{border:1px solid var(--line2);background:#f8fafc;border-radius:8px;padding:6px 10px;font:600 13.5px var(--sans);cursor:pointer;color:#334155}
+.chc .opts button:hover:not(:disabled){border-color:var(--acc);color:var(--acc)}
+.chc .opts button.r{background:var(--green);color:#fff;border-color:var(--green)}
+.chc .opts button.w{background:var(--rose);color:#fff;border-color:var(--rose)}
+.chc .why{font-size:12.5px;color:#334155;line-height:1.4;display:none}
+.chc.ok .why,.chc.no .why{display:block}
+/* lens */
+.lens{font-size:12px}
+.lens .hd{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:4px}
+.lens .hd button{border:1px solid var(--line2);background:#f8fafc;border-radius:8px;padding:5px 6px;font:700 12px var(--sans);color:#334155;cursor:pointer;text-align:left}
+.lens .hd button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.lens .rows{position:relative}
+.lens .r{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;height:6.6px;align-items:stretch;transition:transform .5s ease;position:absolute;left:0;right:0}
+.lens .r .nm{font-size:0;overflow:hidden}
+.lens .r .b{background:#f1f5f9;position:relative}
+.lens .r .b i{position:absolute;left:0;top:.6px;bottom:.6px;background:var(--acc);border-radius:0 2px 2px 0}
+.lens .r:hover .b i,.lens .r.hl .b i{background:#d97706}
+.lens .r:hover .nm,.lens .r.hl .nm{font-size:0}
+/* heat */
+.heat{border-collapse:separate;border-spacing:2px;font-variant-numeric:tabular-nums;width:100%}
+.heat th{font-size:11px;color:var(--soft);font-weight:800;padding:2px 3px}
+.heat td{font-family:var(--mono);font-size:11.5px;font-weight:600;text-align:center;padding:2px 2px;border-radius:4px;transition:background .3s,color .3s}
+.heat td.cty{font-family:var(--sans);text-align:left;font-weight:700;color:var(--ink);white-space:nowrap;padding-right:6px;cursor:pointer}
+.heat tr.hl td.cty{color:var(--acc)}
+.heat tr.hl td{outline:1.5px solid #0f172a}
+.heat td.sp{padding:0 4px;width:92px}
+/* tiles */
+.tiles{display:grid;grid-template-columns:repeat(11,1fr);gap:4px}
+.tiles div{aspect-ratio:1.25;border-radius:7px;display:flex;align-items:center;justify-content:center;font:800 12.5px var(--sans);cursor:default;transition:opacity .2s,transform .15s}
+.tiles div.st:hover{transform:scale(1.12)}
+.tiles div.dim{opacity:.15}
+.tiles div.e{background:transparent}
+.ramp{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.ramp span{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:#334155;padding:4px 8px;border-radius:999px;border:1px solid var(--line);cursor:pointer;background:#fff}
+.ramp span i{width:14px;height:14px;border-radius:4px;display:inline-block}
+.ramp span.on{border-color:#0f172a;box-shadow:0 0 0 1px #0f172a}
+/* dashboard */
+.dash{border:1px solid #cbd5e1;border-radius:16px;background:#f8fafc;padding:10px}
+.dash .top{display:flex;align-items:center;gap:12px;margin-bottom:8px;flex-wrap:wrap}
+.dash .top b{font-size:15px}
+.dash .grid5{display:grid;grid-template-columns:1.15fr 1fr 1fr;grid-template-rows:auto auto;gap:8px}
+.dash .p{background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px 8px}
+.dash .p h5{margin:0 0 2px;font-size:11.5px;color:#334155;letter-spacing:.02em}
+.prin{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:10px}
+.prin div{border-radius:12px;padding:8px 10px;color:#fff;font-size:12.5px;line-height:1.35;font-weight:600}
+.prin div b{display:block;font-size:13.5px}
+.note{font-size:11.5px;color:var(--soft);line-height:1.35;margin-top:6px}
+.kpis{display:flex;gap:8px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:4px 10px;font-size:11px;color:var(--soft);font-weight:700}
+.kpi b{display:block;font-size:17px;color:var(--ink);font-family:var(--mono)}
+/* mobile extras */
+body.mobile .lo-wrap,body.mobile .pv,body.mobile .tdes,body.mobile .choose,body.mobile .prin{grid-template-columns:minmax(0,1fr)!important}
+body.mobile .blocks{flex-wrap:wrap}
+body.mobile .blk{flex:1 1 45%!important}
+body.mobile .vizfloat{display:none}
+body.mobile .dash .grid5{grid-template-columns:minmax(0,1fr)!important}
+body.mobile .dash .grid5>*{grid-column:auto!important;grid-row:auto!important}
+body.mobile .sevens{font-size:15px;padding:8px}
+body.mobile .sevens.size span.s{font-size:21px}
+body.mobile .heatwrap,body.mobile .lenswrap{overflow-x:auto}
+body.mobile .heat{min-width:640px}
+body.mobile .lens{min-width:520px}
+body.mobile .tiles div{font-size:9px;border-radius:4px}
+body.mobile .xt td{font-size:13px;padding:6px}
+body.mobile .pvt{font-size:12px}
+body.mobile .pvwrap{overflow-x:auto}
+
+#spMatrix svg{max-height:400px}
+.dash .chart svg{max-height:126px}
+.prin div{padding:6px 10px}
+#pieBar.hidden{filter:blur(7px);opacity:.55}
+.title-slide.d4{background:linear-gradient(135deg,#0c1a4b 0%,#1d4ed8 45%,#0891b2 75%,#14b8a6 100%)!important}
+.title-slide.d4 .kicker{color:#dbeafe}.title-slide.d4 .kicker::before{background:#dbeafe}
+.title-slide.d4 h1 span{color:#a5f3fc}.title-slide.d4 p,.title-slide.d4 .title-meta{color:#e0f2fe}
+.choose#classify{grid-template-columns:repeat(4,1fr)}
+#classify .chc .q{font-size:14.5px}
+table.obs{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+table.obs th,table.obs td{padding:7px 9px;border:1px solid #e2e8f0}
+table.obs th{background:#f1f5f9;cursor:pointer;font-size:12.5px;text-align:left}
+table.obs th:hover{background:#ccfbf1}
+table.obs td.n{text-align:right}
+table.obs tbody tr{cursor:pointer}
+table.obs tbody tr:hover td{background:#f0fdfa}
+table.obs th.hl{background:#0d9488;color:#fff}
+table.obs td.hlc{background:#ccfbf1;font-weight:700}
+table.obs tr.hl td{background:#fef3c7;font-weight:700}
+.selx{font:600 13.5px var(--sans);padding:6px 10px;border-radius:10px;border:1px solid var(--line2);background:#fff}
+table.xlt{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+table.xlt th,table.xlt td{border:1px solid #e5e7eb;padding:4px 8px;white-space:nowrap}
+table.xlt thead th{background:#f1f5f9;position:sticky;top:0;cursor:pointer;font-size:12px;z-index:1}
+table.xlt thead th.sorted{background:#dcfce7;color:#14532d}
+table.xlt th.rh{background:#f1f5f9;color:#94a3b8;font-weight:600;width:28px;cursor:default}
+table.xlt td.n{text-align:right}
+table.xlt td.neg{background:#ffc7ce;color:#9c0006;font-weight:700}
+.chips50{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.chips50 span{font-size:11.5px;font-weight:700;text-align:center;padding:4px 2px;border-radius:7px;background:#f1f5f9;color:#334155;border:1.5px solid transparent;transition:all .15s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chips50 span.done{background:color-mix(in srgb,var(--c) 16%,#fff);border-color:var(--c)}
+.chips50 span.now{transform:scale(1.15);background:var(--c);color:#fff}
+.chips50 span.mode{background:#fef3c7;border-color:#d97706;color:#78350f}
+#moChips span{font-size:14px;padding:8px 4px;font-family:var(--mono)}
+i.sw{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:7px;vertical-align:-1px}
+#cuT tr.hlrow td{background:#e0e7ff;font-weight:800}
+body.mobile .choose#classify{grid-template-columns:minmax(0,1fr)!important}
+body.mobile .chips50{grid-template-columns:repeat(3,1fr)}
+body.mobile #tvTable,body.mobile #obsTable{overflow-x:auto}
+.title-slide.d5{background:linear-gradient(135deg,#2e1065 0%,#6d28d9 40%,#c026d3 72%,#f97316 100%)!important}
+.title-slide.d5 .kicker{color:#f5d0fe}.title-slide.d5 .kicker::before{background:#f5d0fe}
+.title-slide.d5 h1 span{color:#fde68a}.title-slide.d5 p,.title-slide.d5 .title-meta{color:#fae8ff}
+.die{font-size:34px;margin-left:auto;line-height:1}
+.monob{font-family:var(--mono);min-width:52px;font-size:13.5px}
+.workers{display:grid;grid-template-columns:repeat(10,1fr);gap:6px}
+.workers span{aspect-ratio:1;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:22px;transition:background .25s,opacity .25s}
+#rvGame,#dsGame{grid-template-columns:repeat(4,1fr)}
+#dsGame{grid-template-columns:repeat(3,1fr)}
+#mxGame .chc .q{font-size:14px}
+.numin{width:70px;font:700 14px var(--mono);padding:4px 6px;border:1px solid var(--line2);border-radius:8px}
+body.mobile #rvGame,body.mobile #dsGame{grid-template-columns:minmax(0,1fr)!important}
+body.mobile .workers span{font-size:15px}
+
+.chk input.numin{width:72px;height:auto}
+
+/* syllabus alignment additions */
+[data-acc=slate]{--acc:#64748b}
+.mbin{width:58px;padding:4px 6px;border:1px solid var(--line);border-radius:8px;font:inherit;font-weight:700}
+.tbref{font-weight:600;opacity:.65;font-size:.85em;text-transform:none;letter-spacing:0}
+.qp{border:1.5px dashed var(--acc);background:color-mix(in srgb,var(--acc) 6%,#fff);border-radius:12px;padding:8px 12px;font-size:13.5px;line-height:1.45;color:#334155;margin-top:8px}
+.qp b.h{display:inline-block;background:var(--acc);color:#fff;border-radius:999px;padding:1px 9px;font-size:11.5px;margin-right:6px;letter-spacing:.02em}
+.enr{display:inline-block;background:#64748b;color:#fff;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800;vertical-align:middle;margin-left:8px}
+.shapes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:6px}
+.shape{border:1px solid var(--line);border-radius:14px;background:#fff;padding:12px 14px;border-top:5px solid var(--c)}
+.shape h3{margin:0 0 4px;color:var(--c)}
+.shape .sv{height:118px}
+.shape .sv svg{width:100%;height:118px;display:block}
+.shape p{font-size:13.5px;margin:6px 0;color:#334155;line-height:1.45}
+.shape code{font-size:12.5px}
+.bag{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;min-height:34px}
+.bag i{width:26px;height:26px;border-radius:50%;display:inline-block;box-shadow:inset -3px -4px 0 rgba(0,0,0,.15)}
+.bag i.gone{opacity:.18;outline:2px dashed #0f172a}
+.frac{font-family:var(--mono);font-size:18px;font-weight:800;color:var(--ink)}
+.sylmap{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
+.sylmap>div{border-radius:12px;padding:10px 12px;color:#fff;font-size:13px;line-height:1.4}
+.sylmap>div b{display:block;font-size:15px;margin-bottom:2px}
+.pat{width:100%;border-collapse:collapse;font-size:13.5px}
+.pat th{background:#0f172a;color:#fff;text-align:left;padding:6px 10px}
+.pat td{border-bottom:1px solid var(--line);padding:6px 10px;vertical-align:top}
+.pat td:first-child{font-weight:800;white-space:nowrap}
+.pat code{font-size:12.5px}
+body.mobile .shapes,body.mobile .sylmap{grid-template-columns:1fr}
+
+/* ================= Chapter 6 additions ================= */
+.poll{display:grid;gap:8px}
+.poll button{text-align:left;border:2px solid var(--line);background:#fff;border-radius:12px;padding:11px 14px;font:600 15.5px var(--sans);color:var(--ink);cursor:pointer;transition:all .15s}
+.poll button:hover{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 6%,#fff)}
+.poll button:active{transform:scale(.98)}
+.flow{display:flex;align-items:stretch;gap:8px}
+.fbox{flex:1;border-radius:14px;padding:12px 14px;background:#fff;border:2px solid color-mix(in srgb,var(--acc) 30%,#fff);cursor:pointer;transition:all .15s;display:flex;flex-direction:column;gap:3px}
+.fbox:hover,.fbox.on{background:color-mix(in srgb,var(--acc) 10%,#fff);border-color:var(--acc);transform:translateY(-3px)}
+.fbox b{font-size:15px;color:var(--acc);text-transform:uppercase;letter-spacing:.05em}
+.fbox span{font-size:14px;color:#334155;line-height:1.35}
+.fbox i{font-style:normal;font-family:var(--mono);font-weight:700;font-size:17px;color:var(--ink);margin-top:auto}
+.farr{display:flex;align-items:center;font-size:26px;font-weight:800;color:var(--acc)}
+.flip{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.flip.one{grid-template-columns:1fr}
+.fc2{border-radius:14px;padding:14px 16px;border:2px dashed color-mix(in srgb,var(--acc) 45%,#fff);background:#fff;cursor:pointer;min-height:92px;transition:all .2s}
+.fc2 b{display:block;font-size:16px;color:var(--ink);margin-bottom:4px}
+.fc2 span{display:block;font-size:14.5px;color:#334155;line-height:1.45;filter:blur(6px);opacity:.5;transition:all .25s;user-select:none}
+.fc2::after{content:"tap to reveal";font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
+.fc2.on{border-style:solid;border-color:var(--acc);background:color-mix(in srgb,var(--acc) 7%,#fff)}
+.fc2.on span{filter:none;opacity:1}
+.fc2.on::after{content:""}
+.fc2.warnc{--acc:var(--rose)}
+.hyp{display:grid;gap:10px;margin-top:4px}
+.hrow{display:flex;align-items:center;gap:10px;font-size:26px;font-weight:800;font-family:var(--mono);background:#0f172a;color:#e2e8f0;padding:12px 16px;border-radius:14px}
+.hrow .hl{color:#fff;border-radius:10px;padding:4px 12px;font-size:22px}
+.hrow select{font:700 24px var(--mono);border-radius:10px;border:0;padding:4px 8px;background:#1e293b;color:#fcd34d;cursor:pointer}
+.hrow .hv{color:#86efac}
+.stepper{display:flex;gap:8px}
+.stepper button{flex:1;border:2px solid var(--line);background:#fff;border-radius:14px;padding:12px;font:800 17px var(--sans);color:var(--muted);cursor:pointer;display:flex;align-items:center;gap:10px;justify-content:center;transition:all .15s}
+.stepper button i{font-style:normal;width:30px;height:30px;border-radius:9px;background:#e2e8f0;color:var(--muted);display:inline-flex;align-items:center;justify-content:center}
+.stepper button.on{border-color:var(--acc);color:var(--acc);background:color-mix(in srgb,var(--acc) 7%,#fff)}
+.stepper button.on i{background:var(--acc);color:#fff}
+.stepper button.done i{background:var(--green);color:#fff}
+#stepBody h3{font-size:22px;color:var(--acc)}
+#stepBody li{font-size:16.5px}
+.sl{display:grid;grid-template-columns:150px 1fr 64px;align-items:center;gap:10px;margin:4px 0}
+.sl label{font-size:13px;font-weight:700;color:#334155}
+.sl input[type=range]{width:100%;accent-color:var(--acc)}
+.sl b{font-family:var(--mono);font-size:15px;color:var(--acc);text-align:right}
+.sl.inl{grid-template-columns:auto 1fr 58px;flex:1;min-width:170px;margin:0}
+input[type=range]{accent-color:var(--acc)}
+table.calc{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:8px}
+table.calc td{padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+table.calc td:first-child{font-weight:700;color:#334155;white-space:nowrap}
+table.calc td:nth-child(2){font-family:var(--mono);color:#1e3a8a;font-size:12px}
+table.calc td:last-child{font-family:var(--mono);font-weight:800;text-align:right;color:var(--ink);white-space:nowrap}
+table.calc tr.dec td{font-size:15px;border-bottom:0}
+.verdict{display:inline-block;border-radius:999px;padding:3px 12px;font-weight:800;font-size:14px}
+.verdict.rej{background:#dcfce7;color:#166534}.verdict.fail{background:#fee2e2;color:#991b1b}.verdict.mid{background:#fef3c7;color:#92400e}
+.big-dec{display:flex;align-items:center;justify-content:space-between;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;border-radius:16px;padding:16px 20px}
+.big-dec span{font-family:var(--mono);font-size:20px;font-weight:700}
+.big-dec b{font-size:28px;background:#fff;color:#4f46e5;border-radius:12px;padding:4px 14px}
+table.emat{width:100%;border-collapse:separate;border-spacing:6px}
+table.emat th{font-size:13.5px;color:#fff;background:#334155;border-radius:10px;padding:10px;line-height:1.35}
+table.emat th:first-child{background:none}
+table.emat tr th:first-child{background:#f1f5f9;color:var(--ink);text-align:left}
+table.emat tr:first-child th:first-child{background:none}
+table.emat td{border-radius:12px;padding:16px 12px;text-align:center;font-size:15px;line-height:1.4;height:110px;cursor:pointer;transition:transform .15s}
+table.emat td:hover{transform:scale(1.02)}
+table.emat td.bad{background:#fee2e2;color:#991b1b;border:2px solid #fca5a5}
+table.emat td.good{background:#dcfce7;color:#166534;border:2px solid #86efac}
+table.emat td.sel{box-shadow:0 0 0 4px var(--acc)}
+.sq{display:grid;grid-template-columns:repeat(20,1fr);gap:4px;margin:8px 0 4px}
+.sq i{aspect-ratio:1;border-radius:4px;background:#f1f5f9;border:1px solid var(--line);transition:background .2s}
+.sq i.ok{background:#22c55e;border-color:#16a34a}
+.sq i.e1{background:#e11d48;border-color:#be123c}
+.sq i.e2{background:#f59e0b;border-color:#d97706}
+.sq i.new{animation:pop .35s}
+@keyframes pop{0%{transform:scale(.2)}70%{transform:scale(1.2)}100%{transform:scale(1)}}
+.svu{display:grid;gap:10px}
+.svu>div{border-radius:14px;padding:12px 14px;background:#fff;border:1px solid var(--line);border-left:5px solid var(--acc)}
+.svu b{font-size:12.5px;letter-spacing:.08em;color:var(--acc)}
+.svu span{display:block;font-size:14px;color:var(--muted)}
+.svu i{display:block;font-style:normal;font-weight:800;font-size:17px;color:var(--ink);margin-top:3px}
+.cases{display:grid;gap:7px}
+.case{border:2px solid var(--line);border-radius:12px;padding:8px 11px;background:#fff;cursor:pointer;font-size:13.5px;line-height:1.35;color:#334155;transition:all .15s}
+.case b{display:block;font-size:14.5px;color:var(--ink)}
+.case:hover{border-color:var(--acc)}
+.case.pick{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 9%,#fff);box-shadow:0 8px 20px -12px var(--acc)}
+.case.placed{opacity:.35;pointer-events:none}
+table.dmat{width:100%;border-collapse:separate;border-spacing:6px}
+table.dmat th{font-size:13.5px;color:#fff;background:#334155;border-radius:10px;padding:9px}
+table.dmat tr:first-child th:first-child{background:none}
+table.dmat tr th:first-child{background:#f1f5f9;color:var(--ink);width:120px}
+table.dmat td{border-radius:12px;padding:10px;background:#f8fafc;border:2px dashed var(--line2);vertical-align:top;height:150px;cursor:pointer;transition:all .15s}
+table.dmat td:hover{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 5%,#fff)}
+table.dmat td b{display:block;font-size:14.5px}
+table.dmat td span{display:block;font-size:12.5px;color:var(--muted)}
+.drop{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.drop em{font-style:normal;font-size:12px;font-weight:800;border-radius:999px;padding:3px 9px;color:#fff}
+.drop em.ok{background:var(--green)}.drop em.no{background:var(--rose)}
+table.xlf{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px;border:1px solid var(--line2);border-radius:12px;overflow:hidden}
+table.xlf td{padding:8px 10px;border-bottom:1px solid var(--line)}
+table.xlf td:first-child{font-weight:700;color:#334155;white-space:nowrap}
+table.xlf td.f{font-family:var(--mono);font-size:12.5px;color:#107c41;background:#f0fdf4}
+table.xlf td.v{font-family:var(--mono);font-weight:800;text-align:right;font-size:16px;white-space:nowrap}
+table.grid td.ed{cursor:text;color:#1d4ed8;font-weight:700}
+table.grid td.ed:focus{outline:2px solid #107c41;background:#f0fdf4}
+table.tryt{width:100%;border-collapse:collapse;font-size:15px}
+table.tryt td{padding:6px 8px;border-bottom:1px solid var(--line)}
+table.tryt td:first-child{font-weight:700;color:#334155;width:42%}
+table.tryt input,table.tryt select{width:100%;font:600 15px var(--mono);padding:7px 9px;border-radius:9px;border:1.5px solid var(--line2);background:#fffbeb}
+table.tryt select{font-family:var(--sans)}
+table.tryt td.ck{width:44px;text-align:center;font-size:20px}
+.ans{display:grid;gap:8px;margin:6px 0 10px}
+.ans>div{display:grid;grid-template-columns:190px 1fr;gap:12px;align-items:center;border-radius:12px;padding:10px 14px;background:#fff;border:1px solid var(--line);opacity:.12;filter:blur(3px);transition:all .35s}
+.ans>div.on{opacity:1;filter:none;border-left:5px solid var(--acc)}
+.ans b{color:var(--acc);font-size:15px}
+.ans span{font-size:15.5px;color:#334155;line-height:1.45}
+.sb{font-size:18px;line-height:2.1;color:#334155}
+.sb select{font:700 15.5px var(--sans);border-radius:9px;border:1.5px solid var(--acc);padding:3px 6px;background:color-mix(in srgb,var(--acc) 7%,#fff);color:var(--ink);max-width:100%}
+body.mobile .flow{flex-direction:column}
+body.mobile .farr{transform:rotate(90deg);justify-content:center}
+body.mobile .flip{grid-template-columns:1fr}
+body.mobile .stepper{flex-wrap:wrap}
+body.mobile .stepper button{flex:1 1 40%}
+body.mobile .sl{grid-template-columns:1fr 56px}
+body.mobile .sl label{grid-column:1/-1}
+body.mobile .hrow{font-size:18px;flex-wrap:wrap}
+body.mobile .hrow select{font-size:18px}
+body.mobile .ans>div{grid-template-columns:1fr}
+body.mobile .sq{grid-template-columns:repeat(10,1fr)}
+body.mobile table.emat td,body.mobile table.dmat td{height:auto;font-size:13px}
+body.mobile .big-dec{flex-direction:column;gap:8px}
+body.mobile table.calc td:nth-child(2),body.mobile table.xlf td.f{font-size:10px;word-break:break-all;white-space:normal}
+body.mobile table.calc td:last-child{font-size:12px}
+body.mobile table.xlf td.v{font-size:13px}
+
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<filter id="deut" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="0.367 0.861 -0.228 0 0  0.280 0.673 0.047 0 0  -0.012 0.043 0.969 0 0  0 0 0 1 0"/></filter>
+<marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#7c3aed"/></marker>
+</defs></svg>
+<div id="progress"></div>
+<div id="viewport"><div id="deck">
+<!-- 1 TITLE -->
+<section class="slide title-slide viz" data-title="Statistical Inference" data-acc="indigo">
+  <div class="kicker">BPMNK2033 · Chapter 6</div>
+  <h1>Statistical <span>Inference</span>: hypothesis tests managers can explain</h1>
+  <p>From a <b>sample result</b> → to <b>evidence</b> about a business process → to a <b>decision</b> about whether the effect really matters. You will run every test yourself, live.</p>
+  <div class="vizfloat" id="titleViz6"></div>
+  <div class="title-meta">
+    <div><b>Business Intelligence &amp; Data Analytics</b>School of Business Management, UUM</div>
+    <div><b>Dr. Khairol Anuar Ishak</b>Session A261 · Sep Sem 2026/2027</div>
+    <div><b>Navigate</b><kbd>→</kbd> <kbd>Space</kbd> next · <kbd>M</kbd> menu · <kbd>F</kbd> full screen</div>
+  </div>
+</section>
+
+<!-- 2 ROADMAP -->
+<section class="slide" data-title="Roadmap: two lectures" data-acc="indigo">
+  <div class="kicker">Roadmap</div>
+  <h2>Chapter 6 in two lectures: test the claim, then ask if it matters</h2>
+  <p class="lead" style="margin-bottom:6px">Syllabus 6.0 Statistical Inference · one company, <b>NorthBrew Coffee</b>, and four business decisions. Click any block to jump there.</p>
+  <div class="road">
+    <div class="rw"><h3><span class="pill" style="--acc:var(--indigo)">Part A</span> Lecture 1: from sample to decision <small>· 70 min · slides 4–15</small></h3>
+      <div class="blocks">
+        <div class="blk" data-go="4" style="flex:5;background:linear-gradient(160deg,#2563eb,#3b82f6)"><span class="t">00–05</span><span class="h">Warm-up</span><span class="d">The manager's dilemma</span></div>
+        <div class="blk" data-go="5" style="flex:13;background:linear-gradient(160deg,#0d9488,#14b8a6)"><span class="t">05–18</span><span class="h">Sample → population</span><span class="d">Parameter vs statistic · sampling machine</span></div>
+        <div class="blk" data-go="7" style="flex:14;background:linear-gradient(160deg,#d97706,#f59e0b)"><span class="t">18–32</span><span class="h">H₀, Hₐ &amp; tails</span><span class="d">Frame · state · choose the direction</span></div>
+        <div class="blk" data-go="10" style="flex:28;background:linear-gradient(160deg,#4f46e5,#6366f1)"><span class="t">32–60</span><span class="h">p-value &amp; decision</span><span class="d">5 steps · café t-test · conversion z-test</span></div>
+        <div class="blk" data-go="15" style="flex:10;background:linear-gradient(160deg,#db2777,#ec4899)"><span class="t">60–70</span><span class="h">Quick check</span></div>
+      </div></div>
+    <div class="rw"><h3><span class="pill" style="--acc:var(--teal)">Part B</span> Lecture 2: errors and business value <small>· 70 min · slides 17–29</small></h3>
+      <div class="blocks">
+        <div class="blk" data-go="17" style="flex:4;background:linear-gradient(160deg,#0e7490,#0891b2)"><span class="t">00–04</span><span class="h">Recap</span></div>
+        <div class="blk" data-go="18" style="flex:20;background:linear-gradient(160deg,#e11d48,#f43f5e)"><span class="t">04–24</span><span class="h">Type I &amp; II errors</span><span class="d">Decision table · run 100 studies · α vs β in RM</span></div>
+        <div class="blk" data-go="21" style="flex:18;background:linear-gradient(160deg,#7c3aed,#8b5cf6)"><span class="t">24–42</span><span class="h">Practical significance</span><span class="d">Big n · thresholds · decision matrix</span></div>
+        <div class="blk" data-go="24" style="flex:6;background:linear-gradient(160deg,#107c41,#16a34a)"><span class="t">42–48</span><span class="h">Excel</span></div>
+        <div class="blk" data-go="25" style="flex:14;background:linear-gradient(160deg,#ea580c,#f97316)"><span class="t">48–62</span><span class="h">Try it: hotline</span></div>
+        <div class="blk" data-go="27" style="flex:8;background:linear-gradient(160deg,#db2777,#ec4899)"><span class="t">62–70</span><span class="h">Exit</span></div>
+      </div></div>
+  </div>
+</section>
+
+<!-- 3 OUTCOMES -->
+<section class="slide" data-title="Learning goals" data-acc="violet">
+  <div class="kicker">Learning goals</div>
+  <h2>By the end you should be able to…</h2>
+  <div class="lo-wrap" style="grid-template-columns:1.15fr .85fr">
+    <div>
+      <div class="lo" data-go="5" style="cursor:pointer"><code style="background:#0d9488">LO1</code><span><b>Explain</b> how sample data support an inference about a business population.</span></div>
+      <div class="lo" data-go="8" style="cursor:pointer"><code style="background:#d97706">LO2</code><span><b>State</b> H₀ and Hₐ and choose a one-tailed or two-tailed test from the business question.</span></div>
+      <div class="lo" data-go="12" style="cursor:pointer"><code style="background:#4f46e5">LO3</code><span><b>Use</b> a p-value and significance level to make a correct test decision.</span></div>
+      <div class="lo" data-go="18" style="cursor:pointer"><code style="background:#e11d48">LO4</code><span><b>Explain</b> Type I and Type II errors in terms of business costs.</span></div>
+      <div class="lo" data-go="21" style="cursor:pointer"><code style="background:#7c3aed">LO5</code><span><b>Distinguish</b> statistical significance from practical significance.</span></div>
+    </div>
+    <div>
+      <div class="card tint"><h3>🎯 The one idea to keep</h3><p style="margin:0">A result can be <b>statistically convincing</b> but <b>too small</b> to justify a business change. We test the claim, measure the effect, then judge whether it matters.</p></div>
+      <div class="card" style="margin-top:12px"><h3>☕ Our case: NorthBrew Coffee</h3><ul class="tidy" style="--acc:var(--violet)"><li>New counter layout: shorter waits?</li><li>New product page: more buyers?</li><li>New dispatch software: faster orders?</li><li>New hotline script: quicker fixes?</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 WARM-UP -->
+<section class="slide" data-title="Warm-up: the manager's dilemma" data-acc="blue">
+  <div class="kicker">Part A · Warm-up</div>
+  <h2>The sample says 8.9 minutes. Do we change all outlets?</h2>
+  <div class="cols" style="grid-template-columns:1fr 1.1fr">
+    <div>
+      <div class="card tint"><p class="lead" style="margin:0">NorthBrew's Sintok café tried a <b>new counter layout</b>. The target is a mean wait <b>below 10 minutes</b>. The manager timed <b>25 customer visits</b>: the average was <b>8.9 minutes</b>.</p></div>
+      <p style="margin-top:14px"><b>Vote with your neighbour:</b> what should the manager do next?</p>
+      <div class="poll" id="poll">
+        <button data-v="0">🚀 Roll out to all 6 outlets now. 8.9 &lt; 10!</button>
+        <button data-v="1">🔍 Not yet. Check if 8.9 could just be luck.</button>
+        <button data-v="2">💰 Depends on whether the gain is worth the cost.</button>
+      </div>
+      <div class="ctl" style="margin-top:8px"><button class="sbtn ghost" id="pollReveal">Reveal lecturer's view</button><button class="sbtn ghost" id="pollReset">Reset votes</button></div>
+    </div>
+    <div>
+      <div class="panel"><div class="chart" id="pollChart"></div></div>
+      <div class="out" id="pollOut" style="margin-top:10px">Click an answer to vote (click as many times as there are students). Then reveal.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 SAMPLE TO POPULATION -->
+<section class="slide" data-title="Sample → population (LO1)" data-acc="teal">
+  <div class="kicker">LO1 · Statistical inference</div>
+  <h2>We measure a sample, but we care about the population</h2>
+  <div class="flow" id="flow">
+    <div class="fbox" data-k="0"><b>Business population</b><span>All customer visits at the outlet</span><i>N ≈ 2,000 / month</i></div>
+    <div class="farr">→</div>
+    <div class="fbox" data-k="1"><b>Sample</b><span>25 visits picked at random and timed</span><i>n = 25</i></div>
+    <div class="farr">→</div>
+    <div class="fbox" data-k="2"><b>Statistic</b><span>Mean of the 25 visits</span><i>x̄ = 8.9 min</i></div>
+    <div class="farr">→</div>
+    <div class="fbox" data-k="3"><b>Inference</b><span>Evidence about the unknown mean of ALL visits</span><i>μ = ?</i></div>
+  </div>
+  <div class="out" id="flowOut" style="margin:10px 0 12px">Click each box to see the café example in words.</div>
+  <div class="cols" style="grid-template-columns:.9fr 1.4fr;gap:20px">
+    <div>
+      <div class="mini-def">
+        <div><b>Parameter</b> = the population value we care about: <b>μ</b> (mean) or <b>p</b> (proportion). Usually unknown.</div>
+        <div><b>Statistic</b> = the value calculated from the sample: <b>x̄</b> or <b>p̂</b>. We can compute it.</div>
+      </div>
+      <div class="callout warn">A <b>large</b> sample reduces random noise. It does <b>not</b> fix a <b>biased</b> sample (e.g. only surveying loyal members) or poor measurement.</div>
+    </div>
+    <div>
+      <h3>Sort it: parameter or statistic? <span class="pill" id="psScore">0 / 6</span></h3>
+      <div class="choose" id="psGame" style="grid-template-columns:repeat(3,1fr)"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 SAMPLING MACHINE -->
+<section class="slide" data-title="Simulation: the sampling machine" data-acc="teal">
+  <div class="kicker">LO1 · Simulation</div>
+  <h2>Sampling machine: every sample gives a different x̄</h2>
+  <div class="cols" style="grid-template-columns:1.45fr .75fr;gap:20px">
+    <div class="panel">
+      <div class="ctl"><span class="lab">Sample size n</span><span class="seg" id="smN"><button data-n="5">5</button><button data-n="25" class="on">25</button><button data-n="100">100</button></span>
+        <button class="sbtn" id="sm1">Draw 1 sample</button><button class="sbtn" id="sm100">Draw 100 samples</button><button class="sbtn ghost" id="smReset">Reset</button></div>
+      <div class="ctl"><button class="tg" id="smMu">👁 Reveal true μ</button><button class="tg" id="smBias">⚠ Biased sampling: only time quiet morning visits</button></div>
+      <div class="chart" id="smChart"></div>
+    </div>
+    <div>
+      <div class="kpis" id="smKpi" style="flex-wrap:wrap"></div>
+      <div class="out" id="smOut" style="margin-top:10px">Top: the <b>whole population</b> of 2,000 visits (in real life you never see this). Draw samples and watch where each sample mean x̄ lands below.</div>
+      <div class="qp" style="--acc:var(--teal)"><b class="h">TRY</b>① Draw 100 samples at n = 5, then n = 100: what happens to the spread? ② Switch on biased sampling with n = 100: does a big sample fix it?</div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 BUSINESS QUESTION -->
+<section class="slide" data-title="Start with the business decision (LO2)" data-acc="amber">
+  <div class="kicker">LO2 · Business question</div>
+  <h2>Frame the decision before collecting any data</h2>
+  <div class="cols" style="grid-template-columns:1fr 1.1fr">
+    <div>
+      <div class="card tint"><h3>☕ Scenario</h3><p class="lead" style="margin:0">The café manager wants to know whether the <b>new counter layout</b> reduces <b>average customer waiting time below 10 minutes</b>.</p></div>
+      <div class="callout">Keep the <b>same store, time period and measurement rule</b> when comparing results. Otherwise you compare apples with durians.</div>
+      <div class="qp" style="--acc:var(--amber)"><b class="h">YOUR TURN</b>Pick another NorthBrew decision (page redesign, dispatch software, hotline script). Name its population, outcome, parameter and threshold.</div>
+    </div>
+    <div>
+      <p style="margin-bottom:8px"><b>Before collecting data, define…</b> (click to reveal)</p>
+      <div class="flip" id="frameCards">
+        <div class="fc2"><b>Population</b><span>All eligible customer visits during the operating period</span></div>
+        <div class="fc2"><b>Outcome</b><span>Minutes from joining the queue to receiving the order</span></div>
+        <div class="fc2"><b>Parameter</b><span>μ = the population mean wait time</span></div>
+        <div class="fc2"><b>Business threshold</b><span>10 minutes, the service target</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 8 HYPOTHESES BUILDER -->
+<section class="slide" data-title="Write H₀ and Hₐ" data-acc="amber">
+  <div class="kicker">LO2 · Hypotheses</div>
+  <h2>Translate the question into H₀ and Hₐ</h2>
+  <div class="cols" style="grid-template-columns:1.05fr 1fr">
+    <div>
+      <div class="hyp">
+        <div class="hrow"><span class="hl" style="background:#64748b">H₀</span>
+          <select id="h0p"><option>μ</option><option>x̄</option></select><select id="h0s"><option>=</option><option>&lt;</option><option>&gt;</option><option>≠</option></select><span class="hv">10 min</span></div>
+        <div class="hrow"><span class="hl" style="background:#d97706">Hₐ</span>
+          <select id="hap"><option>μ</option><option>x̄</option></select><select id="has"><option>&lt;</option><option>=</option><option>&gt;</option><option>≠</option></select><span class="hv">10 min</span></div>
+      </div>
+      <div class="ctl" style="margin-top:10px"><button class="sbtn" id="hypChk">Check my hypotheses</button></div>
+      <div class="out" id="hypOut">Build the hypotheses for: <b>“Does the new layout lower the mean wait below 10 minutes?”</b></div>
+    </div>
+    <div>
+      <div class="cols even" style="gap:12px">
+        <div class="card" style="border-top:4px solid #64748b"><h3>NULL H₀</h3><p style="margin:0">The “no improvement” benchmark. Always contains the <b>equality</b>. We test against it.</p></div>
+        <div class="card" style="border-top:4px solid #d97706"><h3>ALTERNATIVE Hₐ</h3><p style="margin:0">The claim the manager wants <b>evidence for</b>: the layout lowers the mean wait.</p></div>
+      </div>
+      <div class="callout warn" style="margin-top:12px"><b>Write hypotheses about a population parameter.</b> Never write H₀: x̄ = 10. x̄ is the sample result, and we already know it (8.9).</div>
+      <div class="callout">For calculation, the equality value in H₀ is the <b>benchmark μ₀ = 10</b>. (Strictly, the full null for a “below 10” claim is μ ≥ 10; we calculate at the boundary.)</div>
+    </div>
+  </div>
+</section>
+
+<!-- 9 TAILS -->
+<section class="slide" data-title="One-tailed or two-tailed?" data-acc="amber">
+  <div class="kicker">LO2 · Choose the tail</div>
+  <h2>The words of the question choose the tail, not the data</h2>
+  <div class="cols" style="grid-template-columns:1fr 1fr;gap:20px">
+    <div class="panel">
+      <div class="ctl"><span class="seg" id="tlSeg"><button data-t="L" class="on">“below 10 min?”</button><button data-t="T">“different from 10?”</button><button data-t="U">“conversion above 10%?”</button></span></div>
+      <div class="chart" id="tlChart"></div>
+      <div class="out" id="tlOut"></div>
+    </div>
+    <div>
+      <h3>Which tail? <span class="pill" id="tlScore">0 / 4</span></h3>
+      <div class="choose" id="tlGame" style="grid-template-columns:1fr 1fr"></div>
+      <div class="qp" style="--acc:var(--amber)"><b class="h">RULE</b>If both improvement <b>and</b> deterioration matter → two-tailed. Do <b>not</b> switch tails after you see which way the sample moved.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 P-VALUE -->
+<section class="slide" data-title="What does the p-value mean?" data-acc="indigo">
+  <div class="kicker">LO3 · Interpretation</div>
+  <h2>The p-value: how surprising is our sample if H₀ were true?</h2>
+  <div class="cols" style="grid-template-columns:1.15fr 1fr;gap:20px">
+    <div class="panel">
+      <div class="ctl"><span class="lab">Sample mean x̄</span><input type="range" id="pvX" min="7.5" max="11" step="0.1" value="8.9" style="flex:1"><b class="pill" id="pvXv">8.9</b></div>
+      <div class="chart" id="pvChart"></div>
+      <div class="out" id="pvOut"></div>
+    </div>
+    <div>
+      <div class="card tint"><p style="margin:0;color:#334155"><b>Assuming H₀ is true</b>, the p-value is the probability of getting a sample result <b>at least as extreme</b> as the one we observed. Small p = our sample would be <b>unusual</b> if the benchmark were true.</p></div>
+      <h3 style="margin-top:12px">Correct or not? <span class="pill" id="pvScore">0 / 4</span></h3>
+      <div class="choose" id="pvGame" style="grid-template-columns:1fr 1fr"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 FIVE STEPS -->
+<section class="slide" data-title="The five-step test" data-acc="indigo">
+  <div class="kicker">LO3 · Workflow</div>
+  <h2>A practical five-step hypothesis test</h2>
+  <div class="stepper" id="stepper">
+    <button data-s="0" class="on"><i>1</i>Frame</button><button data-s="1"><i>2</i>State</button><button data-s="2"><i>3</i>Check</button><button data-s="3"><i>4</i>Calculate</button><button data-s="4"><i>5</i>Decide</button>
+  </div>
+  <div class="cols" style="grid-template-columns:1.1fr 1fr;margin-top:14px">
+    <div class="card tint" id="stepBody" style="min-height:250px"></div>
+    <div>
+      <div class="card"><h3>☕ Café example at this step</h3><div id="stepCafe" style="font-size:15px;color:#334155;line-height:1.55"></div></div>
+      <div class="callout">Set <b>α before</b> looking at the result. α = 0.05 is a common teaching convention, not a universal business rule.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 12 CAFE T-TEST LIVE -->
+<section class="slide" data-title="Live: café one-sample t-test" data-acc="indigo">
+  <div class="kicker">LO3 · Worked example · mean test</div>
+  <h2>Did the café layout reduce waiting? Run the t-test live</h2>
+  <div class="cols" style="grid-template-columns:.78fr 1.3fr;gap:18px">
+    <div>
+      <div class="sl"><label>n (visits timed)</label><input type="range" id="ctN" min="5" max="100" step="1" value="25"><b id="ctNv"></b></div>
+      <div class="sl"><label>x̄ (sample mean, min)</label><input type="range" id="ctX" min="7" max="11.5" step="0.1" value="8.9"><b id="ctXv"></b></div>
+      <div class="sl"><label>s (sample SD, min)</label><input type="range" id="ctS" min="1" max="4.5" step="0.1" value="2.5"><b id="ctSv"></b></div>
+      <div class="ctl" style="margin-top:6px"><span class="lab">Hₐ</span><span class="seg" id="ctTail"><button data-t="L" class="on">μ &lt; 10</button><button data-t="T">μ ≠ 10</button><button data-t="U">μ &gt; 10</button></span></div>
+      <div class="ctl"><span class="lab">α</span><span class="seg" id="ctA"><button data-a="0.01">0.01</button><button data-a="0.05" class="on">0.05</button><button data-a="0.10">0.10</button></span><button class="sbtn ghost" id="ctReset">Slide values</button></div>
+      <table class="calc" id="ctCalc"></table>
+    </div>
+    <div>
+      <div class="panel"><div class="chart" id="ctChart"></div></div>
+      <div class="out" id="ctOut" style="margin-top:8px"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 13 DECISION + LIMITS -->
+<section class="slide" data-title="State the decision and its limits" data-acc="indigo">
+  <div class="kicker">LO3 · Decide</div>
+  <h2>Make the decision, and say what it does <i>not</i> prove</h2>
+  <div class="cols" style="grid-template-columns:1fr 1fr;gap:22px">
+    <div>
+      <div class="big-dec"><span>p = 0.0188 &lt; α = 0.05</span><b>Reject H₀</b></div>
+      <div class="card tint" style="margin-top:12px"><h3>Business interpretation</h3><p style="margin:0">The sample provides statistically significant evidence that the <b>mean wait is below 10 minutes</b> for the population of visits the sample represents.</p></div>
+      <h3 style="margin-top:14px">How big is the reduction? 95% confidence interval for μ − 10</h3>
+      <div class="chart" id="ciChart"></div>
+    </div>
+    <div>
+      <h3>What this does NOT prove (click each)</h3>
+      <div class="flip one" id="notProve">
+        <div class="fc2 warnc"><b>❌ The layout CAUSED the drop</b><span>No control group. Maybe the week was quieter. Causal claims need a controlled experiment or credible comparison.</span></div>
+        <div class="fc2 warnc"><b>❌ Every visit is now faster</b><span>We tested the <b>mean</b>. Some customers may still wait 14 minutes.</span></div>
+        <div class="fc2 warnc"><b>❌ The change is worth its cost</b><span>The interval says the true cut could be as small as <b>0.07 min (4 seconds)</b>. That is a business question → Part B.</span></div>
+      </div>
+      <div class="qp" style="--acc:var(--indigo)"><b class="h">QUIZ PATTERN</b>Never say “H₀ is proven false” or “accept H₀”. Say <b>reject H₀</b> or <b>fail to reject H₀</b>, then explain in business words.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 14 PROPORTION TEST -->
+<section class="slide" data-title="Live: conversion proportion test" data-acc="cyan">
+  <div class="kicker">LO3 · Business example · proportion test</div>
+  <h2>Is the new product page converting above 10%?</h2>
+  <div class="cols" style="grid-template-columns:.85fr 1.25fr;gap:18px">
+    <div>
+      <div class="card tint"><p style="margin:0;color:#334155">NorthBrew's online store historically converts <b>10%</b> of visitors. After a page redesign, a sample of visitors is tracked.</p></div>
+      <div class="syntax" style="margin-top:10px"><span class="o">H₀:</span> p = 0.10   <span class="o">Hₐ:</span> p &gt; 0.10   <span class="o">α = 0.05</span></div>
+      <div class="sl"><label>Visitors n</label><input type="range" id="prN" min="100" max="2000" step="50" value="400"><b id="prNv"></b></div>
+      <div class="sl"><label>Purchases x</label><input type="range" id="prX" min="0" max="120" step="1" value="52"><b id="prXv"></b></div>
+      <div class="ctl"><button class="sbtn ghost" id="prReset">Slide values (52 of 400)</button></div>
+      <table class="calc" id="prCalc"></table>
+    </div>
+    <div>
+      <div class="panel"><div class="chart" id="prChart"></div></div>
+      <div class="out" id="prOut" style="margin-top:8px"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 15 QUICK CHECK A -->
+<section class="slide" data-title="Quick check A" data-acc="pink">
+  <div class="kicker">Part A · Quick check</div>
+  <h2>Six questions: sample, hypotheses, p-value</h2>
+  <div class="quiz" data-quiz="qa"></div>
+</section>
+
+<!-- 16 PART B TITLE -->
+<section class="slide title-slide partb" data-title="Part B: errors & business value" data-acc="teal">
+  <div class="kicker">BPMNK2033 · Chapter 6 · Part B</div>
+  <h1>Errors, costs &amp; <span>practical significance</span></h1>
+  <p>Every decision from a sample can be wrong. Which mistake costs NorthBrew more? And when a result is “significant”, is it big enough to be worth the money?</p>
+  <div class="vizfloat" id="partbViz6"></div>
+  <div class="title-meta">
+    <div><b>Lecture 2</b>LO4 Type I &amp; II errors · LO5 practical significance</div>
+    <div><b>Bring</b>Excel open: you will test the hotline data</div>
+  </div>
+</section>
+
+<!-- 17 RECAP -->
+<section class="slide" data-title="Recap of Part A" data-acc="cyan">
+  <div class="kicker">Part B · Recap</div>
+  <h2>Where we stopped: the café test said “reject H₀”</h2>
+  <div class="recap">
+    <div class="rc" style="background:linear-gradient(160deg,#0d9488,#14b8a6)"><b>Sample → μ</b><span>25 visits (statistic x̄ = 8.9) give evidence about all visits (parameter μ).</span></div>
+    <div class="rc" style="background:linear-gradient(160deg,#d97706,#f59e0b)"><b>H₀: μ = 10<br>Hₐ: μ &lt; 10</b><span>“Below 10” → lower-tail. Tail chosen before seeing data.</span></div>
+    <div class="rc" style="background:linear-gradient(160deg,#4f46e5,#6366f1)"><b>t = −2.20, p = 0.0188</b><span>Results this low would happen ~1.9% of the time if μ were 10.</span></div>
+    <div class="rc" style="background:linear-gradient(160deg,#db2777,#ec4899)"><b>p &lt; α → reject H₀</b><span>Significant evidence the mean wait is below 10 minutes.</span></div>
+  </div>
+  <div class="cols even" style="margin-top:18px">
+    <div class="card tint"><h3>❓ Today's two questions</h3><ul class="tidy" style="--acc:var(--cyan)"><li>What if our decision is <b>wrong</b>? What does each mistake cost?</li><li>Even if it is right, is the improvement <b>big enough to matter</b>?</li></ul></div>
+    <div class="card"><h3>⚡ 30-second recall</h3><p style="margin:0">Tell your neighbour, in one sentence each: what is <b>α</b>? What is a <b>p-value</b>? Why do we say “fail to reject” instead of “accept”?</p></div>
+  </div>
+</section>
+
+<!-- 18 ERROR MATRIX -->
+<section class="slide" data-title="Type I and Type II errors (LO4)" data-acc="rose">
+  <div class="kicker">LO4 · Decision risk</div>
+  <h2>Two ways to be wrong, two different bills to pay</h2>
+  <div class="cols" style="grid-template-columns:1.25fr .9fr;gap:20px">
+    <div>
+      <table class="emat" id="emat">
+        <tr><th></th><th>TRUTH: layout does <u>not</u> reduce waiting<br><small>(H₀ true)</small></th><th>TRUTH: layout <u>does</u> reduce waiting<br><small>(Hₐ true)</small></th></tr>
+        <tr><th>We <b>reject H₀</b><br><small>→ roll out the layout</small></th><td class="bad" data-k="1"><b>TYPE I ERROR</b><br>false alarm · probability α</td><td class="good" data-k="2"><b>Correct</b><br>power = 1 − β</td></tr>
+        <tr><th>We <b>fail to reject H₀</b><br><small>→ keep the old layout</small></th><td class="good" data-k="3"><b>Correct</b><br>no money wasted</td><td class="bad" data-k="4"><b>TYPE II ERROR</b><br>missed improvement · probability β</td></tr>
+      </table>
+      <div class="out" id="ematOut" style="margin-top:10px">Click a red cell to see what that mistake costs NorthBrew.</div>
+    </div>
+    <div>
+      <div class="card"><h3>Which error could the café have made?</h3><p style="margin:0">We <b>rejected H₀</b>. So the only mistake still possible is a <b>Type I error</b>: the layout looks better in our sample but does not really reduce waiting.</p></div>
+      <div class="callout">α controls the long-run Type I error rate <b>when the test assumptions hold</b>. Larger samples help detect real effects, but they do not fix biased data.</div>
+      <div class="qp" style="--acc:var(--rose)"><b class="h">MEMORY HOOK</b>Type <b>I</b> = <b>I</b>nnocent but convicted (false alarm). Type <b>II</b> = guilty but set free (missed it).</div>
+    </div>
+  </div>
+</section>
+
+<!-- 19 ERROR SIMULATOR -->
+<section class="slide" data-title="Simulation: run 100 café studies" data-acc="rose">
+  <div class="kicker">LO4 · Simulation</div>
+  <h2>Run 100 café studies and count the mistakes</h2>
+  <div class="cols" style="grid-template-columns:1.25fr .85fr;gap:20px">
+    <div class="panel">
+      <div class="ctl"><span class="lab">The truth is…</span><span class="seg" id="esTruth"><button data-m="10" class="on">layout does nothing (μ = 10)</button><button data-m="9">layout works (μ = 9)</button></span></div>
+      <div class="ctl"><span class="lab">α</span><span class="seg" id="esA"><button data-a="0.01">0.01</button><button data-a="0.05" class="on">0.05</button><button data-a="0.10">0.10</button></span>
+        <span class="lab" style="margin-left:8px">n</span><span class="seg" id="esN"><button data-n="10">10</button><button data-n="25" class="on">25</button><button data-n="50">50</button></span></div>
+      <div class="ctl"><button class="sbtn" id="es1">Run 1 study</button><button class="sbtn" id="es100">Run 100 studies</button><button class="sbtn ghost" id="esReset">Clear</button></div>
+      <div class="sq" id="esGrid"></div>
+      <div class="legend" id="esLeg"></div>
+    </div>
+    <div>
+      <div class="kpis" id="esKpi" style="flex-wrap:wrap"></div>
+      <div class="out" id="esOut" style="margin-top:10px">Each square is one study: 25 random visits, a t-test, and a decision. You play “nature” and choose the truth.</div>
+      <div class="qp" style="--acc:var(--rose)"><b class="h">TRY</b>① Truth “does nothing”, α = 0.05: about how many false alarms? ② Truth “works”, n = 10 vs n = 50: how many misses?</div>
+    </div>
+  </div>
+</section>
+
+<!-- 20 ALPHA-BETA TRADEOFF -->
+<section class="slide" data-title="α vs β, priced in Ringgit" data-acc="rose">
+  <div class="kicker">LO4 · Trade-off</div>
+  <h2>Lower α → fewer false alarms, but more missed improvements</h2>
+  <div class="cols" style="grid-template-columns:1.3fr .85fr;gap:18px">
+    <div class="panel">
+      <div class="ctl">
+        <div class="sl inl"><label>α</label><input type="range" id="abA" min="0.01" max="0.20" step="0.005" value="0.05"><b id="abAv"></b></div>
+        <div class="sl inl"><label>n</label><input type="range" id="abN" min="10" max="150" step="5" value="25"><b id="abNv"></b></div>
+        <div class="sl inl"><label>true μ if it works</label><input type="range" id="abM" min="8" max="9.8" step="0.1" value="9"><b id="abMv"></b></div>
+      </div>
+      <div class="chart" id="abChart"></div>
+    </div>
+    <div>
+      <div class="kpis" id="abKpi" style="flex-wrap:wrap"></div>
+      <h3 style="margin-top:12px">What does each mistake cost? (RM)</h3>
+      <div class="sl"><label>Type I: wrong rollout</label><input type="range" id="abC1" min="10000" max="150000" step="5000" value="60000"><b id="abC1v"></b></div>
+      <div class="sl"><label>Type II: missed gain</label><input type="range" id="abC2" min="10000" max="150000" step="5000" value="25000"><b id="abC2v"></b></div>
+      <div class="out" id="abOut" style="margin-top:6px"></div>
+      <p class="src">Expected cost = 50% × α × Type I cost + 50% × β × Type II cost (assumes a 50:50 prior that the layout works). Curves use the normal approximation.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 21 BIG SAMPLES -->
+<section class="slide" data-title="Large samples, tiny effects (LO5)" data-acc="violet">
+  <div class="kicker">LO5 · Statistical vs practical</div>
+  <h2>Large samples can make tiny effects look important</h2>
+  <div class="cols" style="grid-template-columns:.9fr 1.3fr;gap:18px">
+    <div>
+      <div class="card tint"><p style="margin:0;color:#334155">NorthBrew's dispatch hub compares the average dispatch time with its <b>8.0-hour benchmark</b>. New mean = <b>7.8 h</b> (−0.2 h), SD = 2.0 h. H₀: μ = 8.0 vs Hₐ: μ &lt; 8.0.</p></div>
+      <div class="sl" style="margin-top:12px"><label>Orders sampled n</label><input type="range" id="bsN" min="0" max="27" step="1" value="23"><b id="bsNv"></b></div>
+      <div class="kpis" id="bsKpi" style="flex-wrap:wrap;margin-top:6px"></div>
+      <div class="out" id="bsOut" style="margin-top:10px"></div>
+    </div>
+    <div class="panel"><div class="chart" id="bsChart"></div></div>
+  </div>
+</section>
+
+<!-- 22 PRACTICAL SIGNIFICANCE -->
+<section class="slide" data-title="Practical significance: does it matter?" data-acc="violet">
+  <div class="kicker">LO5 · Business value</div>
+  <h2>Practical significance asks: is the effect big enough to act on?</h2>
+  <div class="cols" style="grid-template-columns:1.3fr .85fr;gap:18px">
+    <div class="panel">
+      <div class="ctl"><span class="lab">Case</span><span class="seg" id="psCase"><button data-c="0" class="on">Dispatch hub</button><button data-c="1">Café layout</button><button data-c="2">Hotline script</button></span></div>
+      <div class="sl inl"><label>Minimum meaningful gain (set BEFORE the test)</label><input type="range" id="psThr" min="0" max="40" step="0.5" value="30"><b id="psThrv"></b></div>
+      <div class="chart" id="psChart"></div>
+      <div class="out" id="psOut"></div>
+    </div>
+    <div>
+      <div class="svu">
+        <div><b>SIZE</b><span>How large is the estimated change?</span><i id="svu1"></i></div>
+        <div><b>UNCERTAINTY</b><span>What range of effects is plausible?</span><i id="svu2"></i></div>
+        <div><b>VALUE</b><span>Does the gain justify the cost and risk?</span><i id="svu3"></i></div>
+      </div>
+      <div class="callout warn" style="margin-top:10px">Set the threshold from <b>business value</b> (customer impact, cost, safety, a service level), <b>not</b> after seeing which number makes the result look good.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 23 DECISION MATRIX GAME -->
+<section class="slide" data-title="Evidence × value decision matrix" data-acc="violet">
+  <div class="kicker">LO5 · Put it together</div>
+  <h2>Place each NorthBrew case in the decision matrix</h2>
+  <div class="cols" style="grid-template-columns:.8fr 1.4fr;gap:18px">
+    <div>
+      <p style="margin-bottom:6px"><b>1.</b> Click a case card. <b>2.</b> Click the box where it belongs.</p>
+      <div class="cases" id="dmCases"></div>
+      <div class="out" id="dmOut" style="margin-top:8px">Score: 0 / 5</div>
+    </div>
+    <div>
+      <table class="dmat" id="dmat">
+        <tr><th></th><th>Business effect is MEANINGFUL</th><th>Business effect is SMALL</th></tr>
+        <tr><th>Strong evidence<br><small>p &lt; α</small></th><td data-q="SM"><b>Consider pilot or rollout</b><span>confirm cost and risk</span><div class="drop"></div></td><td data-q="SS"><b>Don't roll out automatically</b><span>a small gain may not pay</span><div class="drop"></div></td></tr>
+        <tr><th>Weak evidence<br><small>p ≥ α</small></th><td data-q="WM"><b>Collect better or more data</b><span>check power and study design</span><div class="drop"></div></td><td data-q="WS"><b>Usually no change</b><span>monitor if the issue matters</span><div class="drop"></div></td></tr>
+      </table>
+      <div class="callout" style="margin-top:10px">A test <b>informs</b> a decision. It does not <b>make</b> the decision for the manager.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 24 EXCEL -->
+<section class="slide" data-title="Excel workflow you can repeat" data-acc="xl">
+  <div class="kicker">BIDA tool · Excel 2019</div>
+  <h2>The whole café test in five Excel formulas</h2>
+  <div class="cols" style="grid-template-columns:.55fr 1.45fr;gap:18px">
+    <div class="sheet-w"><div class="gridwrap" style="max-height:440px"><table class="grid" id="xlGrid"></table></div></div>
+    <div>
+      <div class="ctl"><button class="sbtn" id="xlNew" style="--acc:var(--xl)">🎲 New random sample</button><button class="sbtn ghost" id="xlBack" style="--acc:var(--xl)">Back to class data</button><span class="pill" style="--acc:var(--xl)">Click a cell in column A to edit it</span></div>
+      <table class="xlf" id="xlF"></table>
+      <div class="cols even" style="gap:12px;margin-top:10px">
+        <div class="xlsteps"><h3>Other tails</h3><p style="margin:0;font-size:13.5px">Two-tailed: <code>=2*T.DIST(-ABS(t),df,TRUE)</code><br>Upper-tail: <code>=T.DIST.RT(t,df)</code><br>Proportion: <code>=1-NORM.S.DIST(z,TRUE)</code></p></div>
+        <div class="card tint" style="--acc:var(--xl)"><h3>📥 Practise file</h3><p style="margin:0;font-size:14px">The NorthBrew case workbook: every step for all four cases, plus the hotline Try-it with instant ✔/✘. <a href="BIDA_Ch6_NorthBrew_Case_Student.xlsx" download><b>Download (.xlsx)</b></a></p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 25 TRY IT -->
+<section class="slide" data-title="Try it: hotline resolution time" data-acc="orange">
+  <div class="kicker">Student activity · pairs · 6 minutes</div>
+  <h2>Your turn: is the hotline below 10 minutes?</h2>
+  <div class="cols" style="grid-template-columns:.95fr 1.2fr;gap:20px">
+    <div>
+      <div class="card tint"><p style="margin:0;color:#334155">NorthBrew's hotline targets a mean resolution time <b>below 10 minutes</b>. In a random sample of <b>36 calls</b>: <b>x̄ = 9.4 min</b>, <b>s = 2.4 min</b>. Management says a cut of at least <b>1 minute</b> is needed to matter.</p></div>
+      <ul class="steps" style="margin-top:10px"><li>Write H₀ and Hₐ. Lower, upper or two-tailed?</li><li>Calculate SE, t and df.</li><li>Find the one-tail p-value (Excel or t table).</li><li>Decide at α = 0.05. What can the manager say?</li><li>Is the observed cut practically meaningful?</li></ul>
+      <div class="ctl" style="margin-top:8px"><button class="sbtn" id="tiTimer" style="--acc:var(--orange)">⏱ Start 6:00</button><span class="stopw" id="tiClock" style="font-size:30px">6:00</span></div>
+    </div>
+    <div class="panel">
+      <table class="tryt" id="tryT">
+        <tr><td>Tail</td><td><select id="ti0"><option value="">choose…</option><option>Lower-tail (μ &lt; 10)</option><option>Upper-tail (μ &gt; 10)</option><option>Two-tailed (μ ≠ 10)</option></select></td><td class="ck"></td></tr>
+        <tr><td>SE = s/√n</td><td><input id="ti1" inputmode="decimal" placeholder="e.g. 0.50"></td><td class="ck"></td></tr>
+        <tr><td>t</td><td><input id="ti2" inputmode="decimal" placeholder="e.g. -2.20"></td><td class="ck"></td></tr>
+        <tr><td>df</td><td><input id="ti3" inputmode="decimal" placeholder="e.g. 24"></td><td class="ck"></td></tr>
+        <tr><td>p-value</td><td><input id="ti4" inputmode="decimal" placeholder="e.g. 0.0188"></td><td class="ck"></td></tr>
+        <tr><td>Decision</td><td><select id="ti5"><option value="">choose…</option><option>Reject H₀</option><option>Fail to reject H₀</option><option>Accept H₀</option></select></td><td class="ck"></td></tr>
+        <tr><td>Meaningful (≥ 1 min)?</td><td><select id="ti6"><option value="">choose…</option><option>Yes</option><option>No</option></select></td><td class="ck"></td></tr>
+      </table>
+      <div class="ctl" style="margin-top:8px"><button class="sbtn" id="tiChk" style="--acc:var(--orange)">Check answers</button><button class="sbtn ghost" id="tiClr" style="--acc:var(--orange)">Clear</button><b class="pill" id="tiScore" style="--acc:var(--orange)"></b></div>
+      <p class="src">Hint: <code>=T.DIST(t,df,TRUE)</code>. Examples show the expected format (café numbers).</p>
+    </div>
+  </div>
+</section>
+
+<!-- 26 ANSWER -->
+<section class="slide" data-title="Activity answer" data-acc="orange">
+  <div class="kicker">Activity debrief</div>
+  <h2>Evidence is not strong enough at 5%, and the cut is too small</h2>
+  <div class="ctl"><button class="sbtn" id="ansNext" style="--acc:var(--orange)">Reveal next step ▸</button><button class="sbtn ghost" id="ansAll" style="--acc:var(--orange)">Reveal all</button><button class="sbtn ghost" id="ansHide" style="--acc:var(--orange)">Hide</button></div>
+  <div class="ans" id="ans">
+    <div><b>1 · Hypotheses</b><span>H₀: μ = 10 &nbsp; Hₐ: μ &lt; 10 → <b>lower-tail</b> one-sample t-test.</span></div>
+    <div><b>2 · Calculate</b><span>SE = 2.4 / √36 = <b>0.4 min</b> · t = (9.4 − 10) / 0.4 = <b>−1.50</b> · df = <b>35</b></span></div>
+    <div><b>3 · p-value</b><span><code>=T.DIST(-1.5,35,TRUE)</code> = <b>0.0713</b>. Since p &gt; 0.05 → <b>fail to reject H₀</b>.</span></div>
+    <div><b>4 · Manager's wording</b><span>“The sample average is 0.6 minutes below the target, but the evidence is not strong enough at the 5% level to conclude that the mean resolution time for <i>all</i> calls is below 10 minutes.”</span></div>
+    <div><b>5 · Practical check</b><span>0.6 min &lt; the 1-minute threshold → <b>not meaningful</b> either. Weak evidence + small effect → usually no change; collect more data or run a better trial if it still matters.</span></div>
+  </div>
+  <div class="callout warn">Say <b>“fail to reject H₀”</b>, never “accept H₀”. No evidence of an effect is not proof of no effect.</div>
+</section>
+
+<!-- 27 EXIT CHECK -->
+<section class="slide" data-title="Exit check: explain it as a manager" data-acc="pink">
+  <div class="kicker">Recap · Exit check</div>
+  <h2>Explain the result as a manager would</h2>
+  <div class="cols" style="grid-template-columns:1.2fr .9fr;gap:20px">
+    <div class="panel">
+      <h3>Sentence builder</h3>
+      <div class="sb">The data provide <select id="sb1"><option>strong</option><option>weak</option></select> evidence that <select id="sb2"><option>the mean café wait is below 10 minutes</option><option>the mean dispatch time is below 8 hours</option><option>the mean hotline time is below 10 minutes</option><option>the conversion rate is above 10%</option></select>, but the effect <select id="sb3"><option>does</option><option>does not</option></select> meet our business threshold because <select id="sb4"><option>the estimated gain is larger than the minimum we set</option><option>the estimated gain is smaller than the minimum we set</option><option>the plausible range straddles the minimum we set</option></select>.</div>
+      <div class="out" id="sbOut" style="margin-top:10px"></div>
+    </div>
+    <div>
+      <h3>Discuss (click to see a model answer)</h3>
+      <div class="flip one" id="exitQs">
+        <div class="fc2"><b>What does a p-value measure, and what does it not?</b><span>How unusual our sample is <i>if H₀ were true</i>. It is NOT the probability that H₀ is true, nor the size of the effect.</span></div>
+        <div class="fc2"><b>Why can a large sample give a small p for a tiny effect?</b><span>SE = s/√n shrinks as n grows, so even a tiny difference becomes many standard errors away from the benchmark.</span></div>
+        <div class="fc2"><b>What extra question comes before a rollout?</b><span>Is the effect big enough, given its plausible range, to justify the cost and risk?</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 28 EXIT TICKET -->
+<section class="slide" data-title="Exit ticket" data-acc="pink">
+  <div class="kicker">Part B · Exit ticket</div>
+  <h2>Six questions: errors and practical significance</h2>
+  <div class="quiz" data-quiz="exitB"></div>
+</section>
+
+<!-- 29 WRAP-UP -->
+<section class="slide" data-title="Wrap-up: quiz patterns & Excel" data-acc="indigo">
+  <div class="kicker">Wrap-up · Quiz 2 preparation</div>
+  <h2>If the question says…, reach for…</h2>
+  <table class="pat">
+    <thead><tr><th>Topic</th><th>The question says…</th><th>Do this</th></tr></thead>
+    <tbody>
+      <tr><td style="color:#0d9488">Inference</td><td>“mean of all customers” vs “mean of the sample”</td><td>parameter μ / p vs statistic x̄ / p̂</td></tr>
+      <tr><td style="color:#d97706">Hypotheses</td><td>“below / reduced” · “above / increased” · “different / changed”</td><td>Hₐ: μ &lt; μ₀ (lower) · μ &gt; μ₀ (upper) · μ ≠ μ₀ (two-tailed). H₀ holds the “=”.</td></tr>
+      <tr><td style="color:#4f46e5">Mean test</td><td>n, x̄, s and a benchmark</td><td>SE = s/√n · t = (x̄ − μ₀)/SE · df = n − 1 · <code>=T.DIST(t,df,TRUE)</code></td></tr>
+      <tr><td style="color:#0891b2">Proportion test</td><td>x successes out of n, benchmark p₀</td><td>SE = √(p₀(1 − p₀)/n) · z = (p̂ − p₀)/SE · <code>=1-NORM.S.DIST(z,TRUE)</code></td></tr>
+      <tr><td style="color:#4f46e5">Decision</td><td>p and α</td><td>p &lt; α → reject H₀; p ≥ α → fail to reject H₀ (never “accept”)</td></tr>
+      <tr><td style="color:#e11d48">Errors</td><td>“false alarm” / “missed a real improvement”</td><td>Type I (prob. α) / Type II (prob. β). Bigger n lowers β.</td></tr>
+      <tr><td style="color:#7c3aed">Practical</td><td>“significant but is it worth it?”</td><td>Compare the effect and its CI with a threshold set <b>before</b> the test</td></tr>
+    </tbody>
+  </table>
+  <div class="cols even" style="margin-top:12px">
+    <div class="card tint"><h3>📝 Practise in Excel</h3><p style="margin:0">Open the NorthBrew workbook. Check: café p = 0.0188, conversion p = 0.0228, dispatch 95% CI 8.3–15.7 min, hotline p = 0.0713.</p></div>
+    <div class="card"><h3>🎯 Remember</h3><p style="margin:0"><b>Test the claim, quantify the effect, then judge whether it matters.</b> Statistical evidence + business value = a defensible decision.</p></div>
+  </div>
+</section>
+
+</div></div>
+
+<nav id="menu" aria-label="Slides"><h4>Chapter 6 · Slides</h4><div id="menuList"></div></nav>
+<div id="scrim"></div>
+<div id="tip"></div>
+<div id="help"><kbd>←</kbd><kbd>→</kbd> navigate · <kbd>M</kbd> menu · <kbd>F</kbd> full screen · <kbd>T</kbd> timer</div>
+<div id="hud">
+  <button id="menuBtn" title="Slide menu (M)" aria-label="Menu">☰</button>
+  <button id="timer" title="Lecture timer — click to start/pause, double-click to reset (T)">▶ 00:00</button>
+  <button id="fsBtn" title="Full screen (F)" aria-label="Full screen">⛶</button>
+  <button id="prevBtn" aria-label="Previous">‹</button>
+  <span class="count" id="count">1 / 29</span>
+  <button id="nextBtn" aria-label="Next">›</button>
+</div>
+<script>
+/* ======================= helpers ======================= */
+const NS="http://www.w3.org/2000/svg";
+const $=id=>document.getElementById(id);
+function mk(tag,a,p){const e=document.createElementNS(NS,tag);if(a)for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
+function T(p,x,y,s,a){const t=mk("text",Object.assign({x,y,"font-size":12,fill:"#64748b"},a||{}),p);t.textContent=s;return t}
+function svgIn(host,W,H){host.innerHTML="";return mk("svg",{viewBox:`0 0 ${W} ${H}`,preserveAspectRatio:"xMidYMid meet"},host)}
+function lin(d0,d1,r0,r1){const f=v=>r0+(v-d0)/(d1-d0)*(r1-r0);f.inv=p=>d0+(p-r0)/(r1-r0)*(d1-d0);return f}
+const fmt=n=>Number(n).toLocaleString("en-US");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const C={b:"#2563eb",o:"#ea580c",t:"#0d9488",p:"#a855f7",y:"#ca8a04",ink:"#0f172a",mut:"#64748b",grid:"#e2e8f0",ax:"#94a3b8",up:"#16a34a",dn:"#e11d48"};
+const CAT=[C.b,C.o,C.t,C.p,C.y];
+const tip=$("tip");
+function showTip(e,h){tip.innerHTML=h;tip.style.display="block";const w=tip.offsetWidth,hh=tip.offsetHeight;
+  tip.style.left=Math.max(4,Math.min(window.innerWidth-w-8,e.clientX+14))+"px";tip.style.top=(e.clientY-hh-12<4?e.clientY+16:e.clientY-hh-12)+"px"}
+function hideTip(){tip.style.display="none"}
+function hov(node,fn,onIn,onOut){node.style.cursor="pointer";
+  node.addEventListener("mousemove",e=>{showTip(e,fn());onIn&&onIn()});
+  node.addEventListener("mouseleave",()=>{hideTip();onOut&&onOut()});
+  node.addEventListener("click",e=>{showTip(e,fn());onIn&&onIn()})}
+/* bar path with only the data end rounded: end = t|b|l|r|n */
+function rbar(x,y,w,h,end,r){r=r===undefined?4:r;if(w<0){x+=w;w=-w}if(h<0){y+=h;h=-h}r=Math.max(0,Math.min(r,w/2,h/2));const X=x+w,Y=y+h;
+  if(end==="t")return`M${x},${Y}V${y+r}Q${x},${y} ${x+r},${y}H${X-r}Q${X},${y} ${X},${y+r}V${Y}Z`;
+  if(end==="b")return`M${x},${y}H${X}V${Y-r}Q${X},${Y} ${X-r},${Y}H${x+r}Q${x},${Y} ${x},${Y-r}Z`;
+  if(end==="r")return`M${x},${y}H${X-r}Q${X},${y} ${X},${y+r}V${Y-r}Q${X},${Y} ${X-r},${Y}H${x}Z`;
+  if(end==="l")return`M${X},${y}V${Y}H${x+r}Q${x},${Y} ${x},${Y-r}V${y+r}Q${x},${y} ${x+r},${y}Z`;
+  return`M${x},${y}H${X}V${Y}H${x}Z`}
+function niceTicks(min,max,n){n=n||5;const span=max-min,s0=span/n,mag=10**Math.floor(Math.log10(s0)),f=s0/mag;const st=(f<1.5?1:f<3?2:f<7?5:10)*mag;const o=[];for(let v=Math.ceil(min/st-1e-9)*st;v<=max+1e-9;v+=st)o.push(+v.toFixed(10));return o}
+function yAxis(g,y,ticks,x0,x1,o){o=o||{};ticks.forEach(v=>{if(o.grid!==false)mk("line",{x1:x0,x2:x1,y1:y(v),y2:y(v),stroke:v===0?"#94a3b8":C.grid,"stroke-width":1},g);
+  T(g,x0-8,y(v)+4,o.f?o.f(v):fmt(v),{"text-anchor":"end","font-size":o.fs||12})});
+  if(o.title){const t=T(g,0,0,o.title,{"text-anchor":"middle","font-size":12.5,"font-weight":700,fill:"#475569",transform:`translate(${o.tx||14},${(y(ticks[0])+y(ticks[ticks.length-1]))/2}) rotate(-90)`})}}
+function xAxis(g,x,ticks,y0,y1,o){o=o||{};ticks.forEach(v=>{if(o.grid)mk("line",{x1:x(v),x2:x(v),y1:y0,y2:y1,stroke:C.grid},g);
+  T(g,x(v),y0+18,o.f?o.f(v):fmt(v),{"text-anchor":"middle","font-size":o.fs||12})});
+  if(o.title)T(g,(x(ticks[0])+x(ticks[ticks.length-1]))/2,y0+38,o.title,{"text-anchor":"middle","font-size":12.5,"font-weight":700,fill:"#475569"})}
+function svgPt(svg,e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())}
+function seg(id,cb){const s=$(id);s.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{s.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));cb(b.dataset)}))}
+function tg(id,cb){const b=$(id);b.addEventListener("click",()=>{b.classList.toggle("on");cb(b.classList.contains("on"))});return b}
+const on=id=>$(id).classList.contains("on");
+const mix=(hex,t,base)=>`color-mix(in srgb,${hex} ${Math.round(t*100)}%,${base||"#ffffff"})`;
+const MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function spark(host,vals,W,H,o){o=o||{};const s=svgIn(host,W,H);const mn=Math.min(...vals,o.zero?0:Infinity),mx=Math.max(...vals,o.zero?0:-Infinity);
+  const x=lin(0,vals.length-1,3,W-4),y=lin(mn,mx,H-3,3);
+  if(o.zero&&mn<0&&mx>0)mk("line",{x1:0,x2:W,y1:y(0),y2:y(0),stroke:"#94a3b8","stroke-dasharray":"2 2"},s);
+  mk("polyline",{points:vals.map((v,i)=>x(i)+","+y(v)).join(" "),fill:"none",stroke:o.c||C.b,"stroke-width":1.8,"stroke-linejoin":"round","stroke-linecap":"round"},s);
+  if(o.hl){const i=vals.indexOf(mx),j=vals.lastIndexOf(mn);mk("circle",{cx:x(i),cy:y(mx),r:2.6,fill:C.up},s);mk("circle",{cx:x(j),cy:y(mn),r:2.6,fill:C.dn},s)}
+  return s}
+
+/* ======================= CHAPTER 6 ======================= */
+const FOOT_A="Chapter 6 · Statistical Inference (Part A)",FOOT_B="Chapter 6 · Statistical Inference (Part B)",MENU_A="Part A · Lecture 1",MENU_B="Part B · Lecture 2";
+function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+function gauss(r){let u=0,v=0;while(u===0)u=r();while(v===0)v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+/* ---- distributions ---- */
+function lgam(x){const c=[0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+  if(x<0.5)return Math.log(Math.PI/Math.sin(Math.PI*x))-lgam(1-x);x-=1;let a=c[0];const t=x+7.5;for(let i=1;i<9;i++)a+=c[i]/(x+i);return 0.5*Math.log(2*Math.PI)+(x+0.5)*Math.log(t)-t+Math.log(a)}
+function betacf(a,b,x){const F=1e-300;let qab=a+b,qap=a+1,qam=a-1,c=1,d=1-qab*x/qap;if(Math.abs(d)<F)d=F;d=1/d;let h=d;
+  for(let m=1;m<=400;m++){const m2=2*m;let aa=m*(b-m)*x/((qam+m2)*(a+m2));d=1+aa*d;if(Math.abs(d)<F)d=F;c=1+aa/c;if(Math.abs(c)<F)c=F;d=1/d;h*=d*c;
+    aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));d=1+aa*d;if(Math.abs(d)<F)d=F;c=1+aa/c;if(Math.abs(c)<F)c=F;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<3e-14)break}return h}
+function ibeta(x,a,b){if(x<=0)return 0;if(x>=1)return 1;const bt=Math.exp(lgam(a+b)-lgam(a)-lgam(b)+a*Math.log(x)+b*Math.log(1-x));return x<(a+1)/(a+b+2)?bt*betacf(a,b,x)/a:1-bt*betacf(b,a,1-x)/b}
+function tcdf(t,df){const p=0.5*ibeta(df/(df+t*t),df/2,0.5);return t>0?1-p:p}
+function tpdf(t,df){return Math.exp(lgam((df+1)/2)-lgam(df/2))/Math.sqrt(df*Math.PI)*Math.pow(1+t*t/df,-(df+1)/2)}
+function tinv(p,df){let lo=-80,hi=80;for(let i=0;i<90;i++){const m=(lo+hi)/2;if(tcdf(m,df)<p)lo=m;else hi=m}return(lo+hi)/2}
+function erf(x){const s=x<0?-1:1;x=Math.abs(x);const t=1/(1+.3275911*x);const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x);return s*y}
+const Phi=z=>z<-8?0:z>8?1:.5*(1+erf(z/Math.SQRT2));
+const zinv=p=>{let lo=-9,hi=9;for(let i=0;i<80;i++){const m=(lo+hi)/2;if(Phi(m)<p)lo=m;else hi=m}return(lo+hi)/2};
+const npdf=(x,m,s)=>Math.exp(-(((x-m)/s)**2)/2)/(s*Math.sqrt(2*Math.PI));
+function pval(t,df,tail){return tail==="L"?tcdf(t,df):tail==="U"?1-tcdf(t,df):2*tcdf(-Math.abs(t),df)}
+const fp=p=>p<0.0001?"< 0.0001":p.toFixed(4);
+const f2=v=>(Math.abs(v)<0.005?0:v).toFixed(2);
+const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+const sd=a=>{const m=mean(a);return Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/(a.length-1))};
+const RM=v=>"RM "+Math.round(v).toLocaleString("en-US");
+function curve(s,f,x0,x1,x,y,o){const pts=[];for(let i=0;i<=240;i++){const t=x0+(x1-x0)*i/240;pts.push([t,f(t)])}mk("path",{d:"M"+pts.map(([t,v])=>x(t)+","+y(v)).join(" L"),fill:"none",stroke:o.c,"stroke-width":o.w||2.6,"stroke-dasharray":o.dash||"",opacity:o.op||1},s);return pts}
+function shade(s,f,a,b,x,y,col,op){if(b<=a)return;const pts=[];for(let i=0;i<=160;i++){const t=a+(b-a)*i/160;pts.push(x(t)+","+y(f(t)))}mk("path",{d:`M${x(a)},${y(0)} L${pts.join(" L")} L${x(b)},${y(0)}Z`,fill:col,"fill-opacity":op||.32},s)}
+function cardGame(hostId,scoreId,Q,total){let score=0;const host=$(hostId);
+  Q.forEach(([q,a,opts,why])=>{const d=document.createElement("div");d.className="chc";d.innerHTML=`<div class="q">${q}</div><div class="opts">${opts.map(t=>`<button>${t}</button>`).join("")}</div><div class="why"></div>`;
+    d.querySelectorAll("button").forEach(b=>b.onclick=()=>{const ok=b.textContent===a;if(ok)score++;d.classList.add(ok?"ok":"no");d.querySelectorAll("button").forEach(x=>{x.disabled=true;if(x.textContent===a)x.classList.add("r")});if(!ok)b.classList.add("w");
+      d.querySelector(".why").innerHTML=(ok?"✅ ":"❌ <b>"+a+"</b>. ")+why;if(scoreId)$(scoreId).textContent=score+" / "+total});host.appendChild(d)})}
+function slider(id,fmtf,cb){const el=$(id),out=$(id+"v");const f=()=>{if(out)out.textContent=fmtf(+el.value);cb&&cb()};el.addEventListener("input",f);return{el,get v(){return +el.value},set v(x){el.value=x;if(out)out.textContent=fmtf(+el.value)},paint:f}}
+function setSeg(id,key,val){$(id).querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset[key]===String(val)))}
+document.querySelectorAll(".flip .fc2").forEach(c=>c.addEventListener("click",()=>c.classList.toggle("on")));
+
+/* ---- title floaters ---- */
+function floaters(id,cards){const host=$(id);if(!host)return;cards.forEach(([l,t,lbl,w,draw])=>{const d=document.createElement("div");d.className="fc";d.style.left=l+"px";d.style.top=t+"px";d.style.width=w+"px";d.innerHTML=`<b>${lbl}</b><div></div>`;host.appendChild(d);draw(d.lastChild)})}
+const mTail=el=>{const s=svgIn(el,200,90),x=lin(-4,4,6,194),y=lin(0,.42,82,6);shade(s,z=>npdf(z,0,1),-4,-2.2,x,y,"#4f46e5",.5);curve(s,z=>npdf(z,0,1),-4,4,x,y,{c:"#4f46e5",w:2.4});mk("line",{x1:x(-2.2),x2:x(-2.2),y1:12,y2:82,stroke:"#e11d48","stroke-width":2,"stroke-dasharray":"4 3"},s);T(s,x(-2.2)-4,30,"p",{"text-anchor":"end","font-weight":800,fill:"#e11d48","font-size":14})};
+const mHyp=el=>{el.innerHTML=`<div style="font:700 17px var(--mono);line-height:1.6;color:#0f172a">H₀: μ = 10<br><span style="color:#d97706">Hₐ: μ &lt; 10</span></div>`};
+const mP=el=>{el.innerHTML=`<div style="font:700 17px var(--mono);color:#0f172a">p = 0.0188 &lt; α</div><div style="margin-top:4px;font:800 14px var(--sans);color:#166534;background:#dcfce7;border-radius:999px;padding:3px 10px;display:inline-block">Reject H₀</div>`};
+const mMat=el=>{el.innerHTML=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;font:800 11px var(--sans);text-align:center">${[["#dcfce7","#166534","✔ correct"],["#fee2e2","#991b1b","Type II"],["#fee2e2","#991b1b","Type I"],["#dcfce7","#166534","✔ correct"]].map(([b,c,t])=>`<div style="background:${b};color:${c};border-radius:8px;padding:12px 4px">${t}</div>`).join("")}</div>`};
+const mCI=el=>{const s=svgIn(el,200,70),x=lin(0,40,10,190);mk("rect",{x:x(30),y:8,width:x(40)-x(30),height:44,fill:"#ede9fe"},s);mk("line",{x1:x(30),x2:x(30),y1:4,y2:56,stroke:"#7c3aed","stroke-width":2,"stroke-dasharray":"4 3"},s);T(s,x(30)+4,18,"need 30",{"font-size":10,fill:"#7c3aed","font-weight":700});mk("line",{x1:x(8.3),x2:x(15.7),y1:34,y2:34,stroke:"#0f172a","stroke-width":4,"stroke-linecap":"round"},s);mk("circle",{cx:x(12),cy:34,r:6,fill:"#e11d48"},s);T(s,x(12),64,"12 min gain",{"text-anchor":"middle","font-size":10.5,"font-weight":700,fill:"#0f172a"})};
+floaters("titleViz6",[[10,0,"The tail area",230,mTail],[230,120,"Hypotheses",190,mHyp],[20,220,"Decision",210,mP],[230,330,"Errors",190,mMat]]);
+floaters("partbViz6",[[10,0,"Type I · Type II",210,mMat],[200,170,"Significant… but enough?",230,mCI],[20,330,"The tail area",210,mTail]]);
+
+/* ---- 4 · poll ---- */
+(function(){const v=[0,0,0],L=["Roll out now","Could be luck","Worth the cost?"],cols=[C.o,C.b,C.t];
+  function draw(){const W=560,H=250,s=svgIn($("pollChart"),W,H),tot=v[0]+v[1]+v[2],mx=Math.max(4,...v),x=lin(0,mx,150,W-50);
+    L.forEach((l,i)=>{const y=30+i*72;T(s,140,y+26,l,{"text-anchor":"end","font-size":15,"font-weight":700,fill:"#334155"});mk("path",{d:rbar(150,y+6,Math.max(0,x(v[i])-150),34,"r",6),fill:cols[i]},s);T(s,x(v[i])+8,y+29,v[i]+(tot?` (${Math.round(v[i]/tot*100)}%)`:""),{"font-size":14,"font-weight":800,fill:"#0f172a"})})}
+  $("poll").querySelectorAll("button").forEach(b=>b.onclick=()=>{v[+b.dataset.v]++;draw()});
+  $("pollReset").onclick=()=>{v.fill(0);draw();$("pollOut").innerHTML="Votes cleared."};
+  $("pollReveal").onclick=()=>{$("pollOut").innerHTML="<b>Both 🔍 and 💰 are right, in that order.</b> First ask whether 8.9 could just be <b>sampling luck</b> (Part A: hypothesis test). Then ask whether a real gain is <b>big enough to pay for</b> a rollout (Part B: practical significance). Rolling out on one sample average alone is the risky choice."};
+  draw()})();
+
+/* ---- 5 · flow + parameter game ---- */
+(function(){const T5=["The <b>population</b> is every customer visit after the layout change, about 2,000 a month. We cannot time them all.","The <b>sample</b> is 25 visits chosen at random across days and time slots, each timed the same way.","The <b>statistic</b> x̄ = 8.9 min is calculated from the 25 visits. A different 25 visits would give a different x̄.","The <b>inference</b> uses x̄ and its uncertainty to judge a claim about μ, the mean wait of <i>all</i> visits, which we never observe directly."];
+  document.querySelectorAll("#flow .fbox").forEach(b=>b.onclick=()=>{document.querySelectorAll("#flow .fbox").forEach(x=>x.classList.toggle("on",x===b));$("flowOut").innerHTML=T5[+b.dataset.k]});
+  const O=["Parameter","Statistic"];
+  cardGame("psGame","psScore",[
+    ["Mean wait of ALL visits after the layout change","Parameter",O,"It describes the whole population: μ."],
+    ["Average wait of the 25 timed visits: 8.9 min","Statistic",O,"Calculated from the sample: x̄."],
+    ["Share of ALL website visitors who buy","Parameter",O,"Population proportion p, unknown."],
+    ["52 of 400 sampled visitors bought (13%)","Statistic",O,"Sample proportion p̂ = 0.13."],
+    ["SD of the 36 sampled hotline calls: 2.4 min","Statistic",O,"s comes from the sample."],
+    ["True mean dispatch time of every order this year","Parameter",O,"Every order = population: μ."]],6)})();
+
+/* ---- 6 · sampling machine ---- */
+(function(){const r=rng(606),POP=[],MORN=[];
+  for(let i=0;i<2000;i++){const m=i%4===0;let v=m?7.0+1.6*gauss(r):9.7+2.4*gauss(r);v=Math.round(Math.min(17,Math.max(3,v))*10)/10;POP.push(v);if(m)MORN.push(v)}
+  const MU=mean(POP),SIG=Math.sqrt(POP.reduce((a,v)=>a+(v-MU)**2,0)/POP.length);
+  let n=25,means=[],last=[];const R=Math.random;
+  function draw1(){const pool=on("smBias")?MORN:POP;last=[];for(let i=0;i<n;i++)last.push(pool[Math.floor(R()*pool.length)]);means.push(mean(last))}
+  function paint(){const W=700,H=420,s=svgIn($("smChart"),W,H),L=46,Rr=690,x=lin(3,17,L,Rr);
+    // population histogram
+    const bins=new Array(28).fill(0);POP.forEach(v=>bins[Math.min(27,Math.floor((v-3)/0.5))]++);const mb=Math.max(...bins),y1=lin(0,mb,150,14);
+    T(s,L,10,"POPULATION · 2,000 visits (wait, min)",{"font-size":11.5,"font-weight":800,fill:"#0d9488"});
+    bins.forEach((c,i)=>{const bx=x(3+i*0.5);mk("rect",{x:bx+1,y:y1(c),width:x(3.5)-x(3)-2,height:150-y1(c),fill:on("smBias")&&(3+i*0.5)<9?"#99f6e4":"#cbd5e1",rx:2},s)});
+    last.forEach(v=>mk("line",{x1:x(v),x2:x(v),y1:154,y2:166,stroke:"#ea580c","stroke-width":2,opacity:.8},s));
+    if(last.length)T(s,Rr,178,"▲ orange ticks = the last sample's "+last.length+" visits",{"text-anchor":"end","font-size":11,fill:"#ea580c","font-weight":700});
+    // sample means
+    const top=206,bot=380;T(s,L,top-6,"SAMPLE MEANS x̄ · one block per sample",{"font-size":11.5,"font-weight":800,fill:"#4f46e5"});
+    const mb2=new Array(70).fill(0);means.forEach(m=>mb2[Math.max(0,Math.min(69,Math.floor((m-3)/0.2)))]++);const mm=Math.max(10,...mb2),y2=lin(0,mm,bot,top+8);
+    mb2.forEach((c,i)=>{if(c)mk("path",{d:rbar(x(3+i*0.2)+.5,y2(c),x(3.2)-x(3)-1,bot-y2(c),"t",2),fill:"#6366f1"},s)});
+    if(means.length){const lm=means[means.length-1];mk("circle",{cx:x(lm),cy:y2(mb2[Math.max(0,Math.min(69,Math.floor((lm-3)/0.2)))])-6,r:5,fill:"#ea580c"},s)}
+    mk("line",{x1:L,x2:Rr,y1:bot,y2:bot,stroke:"#94a3b8"},s);xAxis(s,x,[3,5,7,9,11,13,15,17],bot,bot,{f:v=>v,fs:11.5,title:"minutes"});
+    mk("line",{x1:L,x2:Rr,y1:150,y2:150,stroke:"#94a3b8"},s);
+    if(on("smMu")){[[14,150],[top+8,bot]].forEach(([a,b])=>mk("line",{x1:x(MU),x2:x(MU),y1:a,y2:b,stroke:"#e11d48","stroke-width":2.4,"stroke-dasharray":"6 4"},s));T(s,x(MU)+5,26,"true μ = "+MU.toFixed(2),{fill:"#e11d48","font-weight":800,"font-size":12.5})}
+    const k=means.length,mx=k?mean(means):0,sx=k>1?sd(means):0;
+    $("smKpi").innerHTML=`<div class="kpi">Samples<b>${k}</b></div><div class="kpi">Last x̄<b>${k?means[k-1].toFixed(2):"–"}</b></div><div class="kpi">Average of x̄s<b>${k?mx.toFixed(2):"–"}</b></div><div class="kpi">Spread of x̄s (SD)<b>${k>1?sx.toFixed(2):"–"}</b></div>`;
+    if(!k){$("smOut").innerHTML="Top: the <b>whole population</b> of 2,000 visits (in real life you never see this). Draw samples and watch where each sample mean x̄ lands below.";return}
+    $("smOut").innerHTML=on("smBias")?`⚠ Only morning visits are sampled. The x̄s cluster around <b>${mx.toFixed(2)}</b>, far from the true μ = ${MU.toFixed(2)}. ${n===100?"Even with n = 100 the bias stays. <b>A bigger sample cannot fix a biased one.</b>":"Try n = 100: does it help?"}`
+      :`Each sample gives a different x̄ (<b>sampling variation</b>), but they cluster around μ. With n = ${n}, the x̄s spread about <b>${(SIG/Math.sqrt(n)).toFixed(2)}</b> min (σ/√n). ${n===5?"Small samples swing a lot.":n===100?"Large samples land close to μ.":"This is why one sample of 25 can be informative."}`}
+  seg("smN",d=>{n=+d.n;means=[];last=[];paint()});
+  $("sm1").onclick=()=>{draw1();paint()};$("sm100").onclick=()=>{for(let i=0;i<100;i++)draw1();paint()};$("smReset").onclick=()=>{means=[];last=[];paint()};
+  tg("smMu",paint);tg("smBias",()=>{means=[];last=[];paint()});paint()})();
+
+/* ---- 8 · hypotheses builder ---- */
+$("hypChk").onclick=()=>{const a=$("h0p").value,b=$("h0s").value,c=$("hap").value,d=$("has").value,msg=[];
+  if(a!=="μ"||c!=="μ")msg.push("❌ Hypotheses are about the <b>population parameter μ</b>, not the sample mean x̄ (we already know x̄ = 8.9).");
+  if(b!=="=")msg.push("❌ H₀ holds the <b>equality</b> (the benchmark): H₀: μ = 10.");
+  if(d==="=")msg.push("❌ Hₐ can never contain “=”. It is the claim you want evidence for.");
+  else if(d===">")msg.push("❌ “Lower the wait below 10” means Hₐ: μ <b>&lt;</b> 10, not &gt;.");
+  else if(d==="≠")msg.push("⚠ “≠” would be two-tailed. The question asks about one direction only (<b>below</b> 10), so use &lt;.");
+  $("hypOut").innerHTML=msg.length?msg.join("<br>"):"✅ <b>H₀: μ = 10 &nbsp; Hₐ: μ &lt; 10.</b> A <b>lower-tail</b> test about the population mean wait. Well done!"};
+
+/* ---- 9 · tails ---- */
+(function(){const D={L:{h:"Hₐ: μ &lt; 10 → <b>lower-tail</b>. Reject H₀ only if x̄ is far <b>below</b> 10.",x:"=T.DIST(t,df,TRUE)"},T:{h:"Hₐ: μ ≠ 10 → <b>two-tailed</b>. Both faster and slower matter: α is split, 2.5% in each tail.",x:"=2*T.DIST(-ABS(t),df,TRUE)"},U:{h:"Hₐ: p &gt; 0.10 → <b>upper-tail</b>. Reject H₀ only if p̂ is far <b>above</b> 10%.",x:"=1-NORM.S.DIST(z,TRUE)"}};
+  function paint(t){const W=560,H=260,s=svgIn($("tlChart"),W,H),x=lin(-4,4,20,540),y=lin(0,.42,220,14),f=z=>npdf(z,0,1);
+    const red="#e11d48";if(t==="L")shade(s,f,-4,-1.645,x,y,red,.45);if(t==="U")shade(s,f,1.645,4,x,y,red,.45);if(t==="T"){shade(s,f,-4,-1.96,x,y,red,.45);shade(s,f,1.96,4,x,y,red,.45)}
+    curve(s,f,-4,4,x,y,{c:"#334155",w:2.4});mk("line",{x1:20,x2:540,y1:220,y2:220,stroke:"#94a3b8"},s);
+    T(s,x(0),y(.4)-4,t==="U"?"p₀ = 10%":"μ₀ = 10",{"text-anchor":"middle","font-weight":800,fill:"#334155","font-size":13});mk("line",{x1:x(0),x2:x(0),y1:y(.399),y2:220,stroke:"#94a3b8","stroke-dasharray":"3 3"},s);
+    const lab=(z,a,txt)=>{T(s,x(z),245,txt,{"text-anchor":a,"font-weight":800,fill:red,"font-size":12.5})};
+    if(t==="L")lab(-3,"middle","reject H₀ (5%)");if(t==="U")lab(3,"middle","reject H₀ (5%)");if(t==="T"){lab(-3,"middle","reject (2.5%)");lab(3,"middle","reject (2.5%)")}
+    T(s,x(t==="L"?1.5:t==="U"?-1.5:0),180,"fail to reject",{"text-anchor":"middle","font-size":12,fill:"#64748b","font-weight":700});
+    $("tlOut").innerHTML=D[t].h+` Excel: <code>${D[t].x}</code>`}
+  seg("tlSeg",d=>paint(d.t));paint("L");
+  const O=["Lower","Upper","Two-tailed"];
+  cardGame("tlGame","tlScore",[
+    ["Has the new oven <b>reduced</b> mean baking time <b>below</b> 12 min?","Lower",O,"“Reduced below” → Hₐ: μ &lt; 12."],
+    ["Is average basket size now <b>different</b> from RM 25?","Two-tailed",O,"“Different” → Hₐ: μ ≠ 25."],
+    ["Is the late-delivery rate now <b>above</b> the 5% limit?","Upper",O,"“Above” → Hₐ: p &gt; 0.05."],
+    ["Has dispatch time <b>changed</b> since the new software?","Two-tailed",O,"“Changed” could be either way → two-tailed."]],4)})();
+
+/* ---- 10 · p-value ---- */
+(function(){const se=0.5,df=24;
+  function paint(){const xb=+$("pvX").value;$("pvXv").textContent=xb.toFixed(1);const t=(xb-10)/se,p=tcdf(t,df);
+    const W=600,H=270,s=svgIn($("pvChart"),W,H),x=lin(8,12,24,580),f=v=>tpdf((v-10)/se,df)/se,y=lin(0,.85,225,16);
+    shade(s,f,8,Math.min(xb,12),x,y,"#4f46e5",.42);curve(s,f,8,12,x,y,{c:"#334155",w:2.4});mk("line",{x1:24,x2:580,y1:225,y2:225,stroke:"#94a3b8"},s);
+    xAxis(s,x,[8,8.5,9,9.5,10,10.5,11,11.5,12],225,225,{f:v=>v,fs:11.5,title:"possible sample means x̄ if μ really = 10 (n = 25, s = 2.5)"});
+    if(xb>=8&&xb<=12){mk("line",{x1:x(xb),x2:x(xb),y1:30,y2:225,stroke:"#e11d48","stroke-width":2.4},s);T(s,x(xb)+(xb<10.8?6:-6),44,"our x̄ = "+xb.toFixed(1),{fill:"#e11d48","font-weight":800,"font-size":13,"text-anchor":xb<10.8?"start":"end"})}
+    T(s,x(Math.max(8.15,Math.min(xb,12)-0.35)),y(f(Math.min(xb,11.9)))-8>60?190:190,"p = "+p.toFixed(4),{fill:"#4f46e5","font-weight":800,"font-size":13.5,"text-anchor":"middle"});
+    $("pvOut").innerHTML=xb<10?`If μ really were 10, a sample mean of <b>${xb.toFixed(1)}</b> or lower would happen in about <b>${(p*100).toFixed(1)}%</b> of samples. ${p<0.05?"That is <b>unusual</b> → evidence against H₀.":"That is <b>not unusual</b> → weak evidence against H₀."} <span class="pill">t = ${f2(t)}</span>`
+      :`x̄ = ${xb.toFixed(1)} is not below 10, so it gives <b>no evidence</b> of a reduction (p = ${p.toFixed(2)}).`}
+  $("pvX").addEventListener("input",paint);paint();
+  const O=["Correct","Not correct"];
+  cardGame("pvGame","pvScore",[
+    ["“Results this low occur about 1.9% of the time if μ = 10.”","Correct",O,"That is exactly the definition (p = 0.0188)."],
+    ["“There is a 1.9% chance that H₀ is true.”","Not correct",O,"The p-value <i>assumes</i> H₀ is true. It is not the probability of H₀."],
+    ["“A small p-value proves the layout works.”","Not correct",O,"It is evidence, not proof, and says nothing about cause or size."],
+    ["“A smaller p means our sample would be more unusual under H₀.”","Correct",O,"Smaller p = stronger evidence against H₀."]],4)})();
+
+/* ---- 11 · stepper ---- */
+(function(){const S=[
+  ["Frame","Define the <b>population</b>, the <b>outcome</b> measured, the <b>parameter</b> (μ or p) and the <b>benchmark</b>.","Population: all visits after the layout change · Outcome: minutes queue → order · Parameter: μ · Benchmark μ₀ = 10 min."],
+  ["State","Write <b>H₀</b> and <b>Hₐ</b>; choose <b>α</b> and the <b>tail</b>, before looking at the data.","H₀: μ = 10 · Hₐ: μ &lt; 10 · lower-tail · α = 0.05."],
+  ["Check","Review <b>random sampling</b>, <b>independence</b> and the test conditions (outliers, sample size, σ known or not).","25 visits picked at random across days and time slots · different customers · no extreme outliers (4.5 to 14.0 min) · σ unknown, s given → <b>one-sample t-test</b>."],
+  ["Calculate","Find the <b>test statistic</b> and the <b>p-value</b>.","SE = 2.5/√25 = 0.5 · t = (8.9 − 10)/0.5 = <b>−2.20</b> · df = 24 · <code>=T.DIST(-2.2,24,TRUE)</code> = <b>0.0188</b>."],
+  ["Decide","Compare <b>p with α</b>; explain the evidence <b>and</b> its business importance.","0.0188 &lt; 0.05 → <b>reject H₀</b>. Evidence the mean wait is below 10 min. Next question: is a 1.1-minute cut worth the cost?"]];
+  function show(i){$("stepper").querySelectorAll("button").forEach((b,k)=>{b.classList.toggle("on",k===i);b.classList.toggle("done",k<i)});
+    $("stepBody").innerHTML=`<h3>Step ${i+1} · ${S[i][0]}</h3><p class="lead">${S[i][1]}</p>${i<4?`<button class="sbtn" id="stNext">Next step ▸</button>`:`<p style="margin:0"><b>Use this order every time.</b> Steps 1–2 happen before any data are collected.</p>`}`;
+    $("stepCafe").innerHTML=S[i][2];const nb=$("stNext");if(nb)nb.onclick=()=>show(i+1)}
+  $("stepper").querySelectorAll("button").forEach(b=>b.onclick=()=>show(+b.dataset.s));show(0)})();
+
+/* ---- 12 · café t-test live ---- */
+(function(){let tail="L",al=0.05;const N=slider("ctN",v=>v,paint),X=slider("ctX",v=>v.toFixed(1),paint),S=slider("ctS",v=>v.toFixed(1),paint);
+  function paint(){const n=N.v,xb=X.v,s=S.v,se=s/Math.sqrt(n),t=(xb-10)/se,df=n-1,p=pval(t,df,tail),rej=p<al;
+    const tc=tail==="L"?tinv(al,df):tail==="U"?tinv(1-al,df):tinv(1-al/2,df);
+    const W=620,H=330,g=svgIn($("ctChart"),W,H),x=lin(-4.5,4.5,30,600),f=v=>tpdf(v,df),y=lin(0,.42,280,16),tt=Math.max(-4.5,Math.min(4.5,t));
+    // rejection region
+    const rr=(a,b)=>{mk("rect",{x:x(a),y:16,width:x(b)-x(a),height:264,fill:"#fee2e2",opacity:.55},g)};
+    if(tail==="L")rr(-4.5,tc);if(tail==="U")rr(tc,4.5);if(tail==="T"){rr(-4.5,-tc);rr(tc,4.5)}
+    if(tail==="L")shade(g,f,-4.5,tt,x,y,"#4f46e5",.5);if(tail==="U")shade(g,f,tt,4.5,x,y,"#4f46e5",.5);if(tail==="T"){shade(g,f,-4.5,-Math.abs(tt),x,y,"#4f46e5",.5);shade(g,f,Math.abs(tt),4.5,x,y,"#4f46e5",.5)}
+    curve(g,f,-4.5,4.5,x,y,{c:"#334155",w:2.4});mk("line",{x1:30,x2:600,y1:280,y2:280,stroke:"#94a3b8"},g);
+    xAxis(g,x,[-4,-3,-2,-1,0,1,2,3,4],280,280,{f:v=>v,fs:11.5,title:`t distribution, df = ${df} (centred on H₀: μ = 10)`});
+    const crit=tail==="T"?[-tc,tc]:[tc];crit.forEach(c=>{mk("line",{x1:x(c),x2:x(c),y1:16,y2:280,stroke:"#e11d48","stroke-width":1.6,"stroke-dasharray":"5 4"},g)});
+    T(g,x(crit[0])+(tail==="U"?6:-6),30,"critical t = "+f2(crit[0]),{fill:"#e11d48","font-size":11.5,"font-weight":700,"text-anchor":tail==="U"?"start":"end"});
+    mk("line",{x1:x(tt),x2:x(tt),y1:60,y2:280,stroke:"#ea580c","stroke-width":3},g);mk("circle",{cx:x(tt),cy:60,r:6,fill:"#ea580c"},g);
+    T(g,x(tt)+(tt<2.5?9:-9),64,(Math.abs(t)>4.5?"t = "+f2(t)+" (off scale)":"our t = "+f2(t)),{fill:"#ea580c","font-weight":800,"font-size":13,"text-anchor":tt<2.5?"start":"end"});
+    T(g,590,112,"red zone = reject H₀ (α = "+al+")",{"text-anchor":"end","font-size":11.5,fill:"#be123c","font-weight":700});T(g,590,128,"blue area = p-value",{"text-anchor":"end","font-size":11.5,fill:"#4f46e5","font-weight":700});
+    const pf=tail==="L"?`=T.DIST(${f2(t)},${df},TRUE)`:tail==="U"?`=T.DIST.RT(${f2(t)},${df})`:`=2*T.DIST(-ABS(${f2(t)}),${df},TRUE)`;
+    $("ctCalc").innerHTML=`<tr><td>SE</td><td>=${s.toFixed(1)}/SQRT(${n})</td><td>${se.toFixed(3)}</td></tr><tr><td>t</td><td>=(${xb.toFixed(1)}-10)/${se.toFixed(3)}</td><td>${f2(t)}</td></tr><tr><td>df</td><td>=${n}-1</td><td>${df}</td></tr><tr><td>p-value</td><td>${pf}</td><td>${fp(p)}</td></tr><tr class="dec"><td>Decision</td><td>p ${rej?"&lt;":"≥"} α = ${al}</td><td><span class="verdict ${rej?"rej":"fail"}">${rej?"Reject H₀":"Fail to reject H₀"}</span></td></tr>`;
+    const hc=tinv(.975,df)*se,dir=tail==="L"?"below":tail==="U"?"above":"different from";
+    $("ctOut").innerHTML=(rej?`✅ At α = ${al}, the sample gives statistically significant evidence that the mean wait for <b>all</b> visits is ${dir} 10 minutes.`:`At α = ${al}, the evidence is <b>not strong enough</b> to conclude that the mean wait for all visits is ${dir} 10 minutes.`)+` 95% CI for μ: <b>${(xb-hc).toFixed(2)} to ${(xb+hc).toFixed(2)}</b> min.`+(n===25&&xb===8.9&&s===2.5&&tail==="L"&&al===0.01?" <b>Note:</b> at α = 0.01 the same data no longer reject!":"")}
+  seg("ctTail",d=>{tail=d.t;paint()});seg("ctA",d=>{al=+d.a;paint()});
+  $("ctReset").onclick=()=>{N.v=25;X.v=8.9;S.v=2.5;tail="L";al=0.05;setSeg("ctTail","t","L");setSeg("ctA","a","0.05");paint()};
+  N.paint();X.paint();S.paint()})();
+
+/* ---- 13 · CI chart ---- */
+(function(){const W=520,H=120,s=svgIn($("ciChart"),W,H),x=lin(-3,1,20,500);
+  mk("rect",{x:x(0),y:10,width:x(1)-x(0),height:70,fill:"#f1f5f9"},s);mk("line",{x1:x(0),x2:x(0),y1:6,y2:84,stroke:"#64748b","stroke-width":2,"stroke-dasharray":"5 4"},s);T(s,x(0)+5,76,"0 = no change",{"font-size":11.5,fill:"#475569","font-weight":700});
+  const lo=-2.13,hi=-0.07;const bar=mk("line",{x1:x(lo),x2:x(hi),y1:50,y2:50,stroke:"#4f46e5","stroke-width":8,"stroke-linecap":"round"},s);mk("circle",{cx:x(-1.1),cy:50,r:9,fill:"#e11d48",stroke:"#fff","stroke-width":2},s);
+  T(s,x(lo),36,"−2.13",{"text-anchor":"middle","font-weight":800,fill:"#4f46e5","font-size":12.5});T(s,x(hi),36,"−0.07",{"text-anchor":"middle","font-weight":800,fill:"#4f46e5","font-size":12.5});T(s,x(-1.1),76,"−1.1 min",{"text-anchor":"middle","font-weight":800,fill:"#e11d48","font-size":12.5});
+  xAxis(s,x,[-3,-2,-1,0,1],92,92,{f:v=>v,fs:11});hov(bar,()=>"<b>95% CI for μ − 10</b><br>The true change in mean wait is plausibly anywhere from 2.13 min faster to just 0.07 min (4 s) faster.")})();
+
+/* ---- 14 · proportion test ---- */
+(function(){const N=slider("prN",v=>v,()=>{X.el.max=Math.round(N.v*0.25);if(X.v>+X.el.max)X.v=+X.el.max;paint()}),X=slider("prX",v=>v,paint);
+  function paint(){$("prXv").textContent=X.v;const n=N.v,x0=X.v,ph=x0/n,se=Math.sqrt(.1*.9/n),z=(ph-.1)/se,p=1-Phi(z),rej=p<.05,ok=n*.1>=10&&n*.9>=10;
+    const W=600,H=300,g=svgIn($("prChart"),W,H),x=lin(-4,4.5,30,590),f=v=>npdf(v,0,1),y=lin(0,.42,250,16),zz=Math.max(-4,Math.min(4.5,z));
+    mk("rect",{x:x(1.645),y:16,width:x(4.5)-x(1.645),height:234,fill:"#fee2e2",opacity:.55},g);shade(g,f,zz,4.5,x,y,"#0891b2",.5);curve(g,f,-4,4.5,x,y,{c:"#334155",w:2.4});
+    mk("line",{x1:30,x2:590,y1:250,y2:250,stroke:"#94a3b8"},g);xAxis(g,x,[-4,-3,-2,-1,0,1,2,3,4],250,250,{f:v=>v,fs:11.5,title:"z if the true conversion rate were 10%"});
+    mk("line",{x1:x(1.645),x2:x(1.645),y1:16,y2:250,stroke:"#e11d48","stroke-dasharray":"5 4","stroke-width":1.6},g);T(g,x(1.645)+5,30,"critical z = 1.645",{fill:"#e11d48","font-size":11.5,"font-weight":700});
+    mk("line",{x1:x(zz),x2:x(zz),y1:56,y2:250,stroke:"#ea580c","stroke-width":3},g);mk("circle",{cx:x(zz),cy:56,r:6,fill:"#ea580c"},g);T(g,x(zz)+(zz<2.8?9:-9),60,"our z = "+f2(z),{fill:"#ea580c","font-weight":800,"font-size":13,"text-anchor":zz<2.8?"start":"end"});
+    $("prCalc").innerHTML=`<tr><td>p̂</td><td>=${x0}/${n}</td><td>${(ph*100).toFixed(1)}%</td></tr><tr><td>SE under H₀</td><td>=SQRT(0.1*0.9/${n})</td><td>${se.toFixed(4)}</td></tr><tr><td>z</td><td>=(${ph.toFixed(3)}-0.1)/${se.toFixed(4)}</td><td>${f2(z)}</td></tr><tr><td>p-value</td><td>=1-NORM.S.DIST(${f2(z)},TRUE)</td><td>${fp(p)}</td></tr><tr><td>Check</td><td>np₀ = ${(n*.1).toFixed(0)}, n(1−p₀) = ${(n*.9).toFixed(0)}</td><td>${ok?"✔ ≥ 10":"✘"}</td></tr><tr class="dec"><td>Decision</td><td>α = 0.05</td><td><span class="verdict ${rej?"rej":"fail"}">${rej?"Reject H₀":"Fail to reject H₀"}</span></td></tr>`;
+    $("prOut").innerHTML=(rej?"✅ Evidence supports a conversion rate <b>above 10%</b> for all visitors.":"Not enough evidence that conversion is above 10%.")+` Observed lift: <b>${((ph-.1)*100).toFixed(1)} percentage points</b>. Is that lift worth the redesign cost? Hold that thought for Part B.`}
+  $("prReset").onclick=()=>{N.v=400;X.el.max=100;X.v=52;paint()};X.el.max=100;N.paint();paint()})();
+
+/* ---- 18 · error matrix ---- */
+(function(){const M={1:"<b>Type I error (false alarm) costs:</b> renovating 5 more outlets for nothing, disrupting staff and customers, maybe cutting staff because we <i>think</i> queues are shorter. Probability = <b>α</b>.",2:"<b>Correct rollout:</b> customers really wait less at every outlet. The chance of catching a real improvement is the <b>power</b>, 1 − β.",3:"<b>Correct to wait:</b> the layout really doesn't help, and we spent nothing.",4:"<b>Type II error (missed improvement) costs:</b> keeping slow queues, losing impatient customers, and missing a real service gain. Probability = <b>β</b>."};
+  document.querySelectorAll("#emat td").forEach(td=>td.onclick=()=>{document.querySelectorAll("#emat td").forEach(x=>x.classList.toggle("sel",x===td));$("ematOut").innerHTML=M[td.dataset.k]})})();
+
+/* ---- 19 · error simulator ---- */
+(function(){let mu=10,al=0.05,n=25,res=[];const g=$("esGrid");
+  g.innerHTML=Array.from({length:100},()=>"<i></i>").join("");
+  function study(){const xs=[];for(let i=0;i<n;i++)xs.push(mu+2.5*gauss(Math.random));const t=(mean(xs)-10)/(sd(xs)/Math.sqrt(n));return tcdf(t,n-1)<al}
+  function theory(){const df=n-1,tc=tinv(al,df);return mu===10?al:1-tcdf(tc+(10-mu)/(2.5/Math.sqrt(n)),df)}
+  function paint(fresh){const cells=g.querySelectorAll("i");cells.forEach((c,i)=>{const r=res[i];c.className=r===undefined?"":(mu===10?(r?"e1":"ok"):(r?"ok":"e2"))+(i>=res.length-fresh?" new":"")});
+    const k=res.length,rej=res.filter(Boolean).length,err=mu===10?rej:k-rej,th=theory();
+    $("esLeg").innerHTML=`<span><i style="background:#22c55e"></i>correct decision</span>`+(mu===10?`<span><i style="background:#e11d48"></i>Type I: rolled out a useless layout</span>`:`<span><i style="background:#f59e0b"></i>Type II: missed a real improvement</span>`);
+    $("esKpi").innerHTML=`<div class="kpi">Studies<b>${k}</b></div><div class="kpi">Rejected H₀<b>${rej}</b></div><div class="kpi">${mu===10?"Type I":"Type II"} errors<b>${err}${k?" ("+Math.round(err/k*100)+"%)":""}</b></div><div class="kpi">Theory: ${mu===10?"α":"β"}<b>${(th*100).toFixed(0)}%</b></div>`;
+    if(!k){$("esOut").innerHTML="Each square is one study: "+n+" random visits, a t-test, and a decision. You play “nature” and choose the truth.";return}
+    $("esOut").innerHTML=mu===10?`The layout really does nothing, yet <b>${err} of ${k}</b> studies said “roll it out”. That false-alarm rate settles near <b>α = ${al}</b>: α is the Type I risk you choose.`
+      :`The layout really works (μ = 9), but <b>${err} of ${k}</b> studies missed it (Type II). Power ≈ ${Math.round((1-th)*100)}%. ${n<50?"Try a bigger n to miss less.":"A bigger n makes misses rare."}`}
+  function run(m){const f=Math.min(m,100);if(res.length+f>100)res=[];for(let i=0;i<f;i++)res.push(study());paint(f)}
+  const clear=()=>{res=[];paint(0)};
+  seg("esTruth",d=>{mu=+d.m;clear()});seg("esA",d=>{al=+d.a;clear()});seg("esN",d=>{n=+d.n;clear()});
+  $("es1").onclick=()=>run(1);$("es100").onclick=()=>run(100);$("esReset").onclick=clear;paint(0)})();
+
+/* ---- 20 · alpha/beta ---- */
+(function(){const A=slider("abA",v=>(v*100).toFixed(1)+"%",paint),N=slider("abN",v=>v,paint),M=slider("abM",v=>v.toFixed(1),paint),C1=slider("abC1",v=>"RM"+(v/1000)+"k",paint),C2=slider("abC2",v=>"RM"+(v/1000)+"k",paint);
+  const beta=(a,n,m)=>{const se=2.5/Math.sqrt(n),cr=10+zinv(a)*se;return 1-Phi((cr-m)/se)};
+  function paint(){const a=A.v,n=N.v,m=M.v,se=2.5/Math.sqrt(n),cr=10+zinv(a)*se,b=beta(a,n,m),c1=C1.v,c2=C2.v,ec=.5*a*c1+.5*b*c2;
+    const W=640,H=330,g=svgIn($("abChart"),W,H),x=lin(7,11.5,30,620),f0=v=>npdf(v,10,se),f1=v=>npdf(v,m,se),top=Math.max(f0(10),1e-9),y=lin(0,top*1.12,275,20);
+    shade(g,f0,7,cr,x,y,"#e11d48",.55);shade(g,f1,cr,11.5,x,y,"#f59e0b",.5);
+    curve(g,f0,7,11.5,x,y,{c:"#334155",w:2.4});curve(g,f1,7,11.5,x,y,{c:"#0d9488",w:2.4,dash:"7 4"});
+    mk("line",{x1:30,x2:620,y1:275,y2:275,stroke:"#94a3b8"},g);xAxis(g,x,[7,7.5,8,8.5,9,9.5,10,10.5,11,11.5],275,275,{f:v=>v,fs:11.5,title:"sample mean x̄ (minutes)"});
+    mk("line",{x1:x(cr),x2:x(cr),y1:20,y2:275,stroke:"#0f172a","stroke-width":2},g);T(g,x(cr)-6,266,"← reject H₀ if x̄ < "+cr.toFixed(2),{"text-anchor":"end","font-weight":800,"font-size":12.5,fill:"#0f172a"});
+    T(g,x(10),y(f0(10))-6,"if H₀ true (μ = 10)",{"text-anchor":"middle","font-size":12,"font-weight":700,fill:"#334155"});T(g,x(m),y(f1(m))-6>26?y(f1(m))-6:40,"if layout works (μ = "+m.toFixed(1)+")",{"text-anchor":"middle","font-size":12,"font-weight":700,fill:"#0d9488"});
+    $("abKpi").innerHTML=`<div class="kpi" style="border-color:#fda4af">α · Type I<b style="color:#e11d48">${(a*100).toFixed(1)}%</b></div><div class="kpi" style="border-color:#fcd34d">β · Type II<b style="color:#d97706">${(b*100).toFixed(1)}%</b></div><div class="kpi">Power<b>${((1-b)*100).toFixed(1)}%</b></div><div class="kpi">Expected cost<b>${RM(ec)}</b></div>`;
+    let best=0.05,bc=1e18;for(let aa=0.005;aa<=0.30001;aa+=0.005){const c=.5*aa*c1+.5*beta(aa,n,m)*c2;if(c<bc){bc=c;best=aa}}
+    $("abOut").innerHTML=`Red area = <b>α</b> (false-alarm risk). Amber area = <b>β</b> (miss risk). Move the line left (smaller α) and amber grows. With these costs, the cheapest choice is about <b>α = ${(best*100).toFixed(1)}%</b> (${RM(bc)}). ${c1>c2*1.5?"A wrong rollout is expensive → be strict (small α).":c2>c1*1.5?"Missing a gain is expensive → a larger α can be sensible.":""}`}
+  [A,N,M,C1,C2].forEach(s=>s.v=s.v);paint()})();
+
+/* ---- 21 · big samples ---- */
+(function(){const NS=[10,15,20,25,30,40,50,60,80,100,150,200,250,300,400,500,600,800,1000,1500,2000,2500,3000,4000,5000,6000,8000,10000];const nOf=v=>NS[v];const S=slider("bsN",v=>fmt(nOf(v)),paint);
+  function paint(){const n=nOf(S.v),se=2/Math.sqrt(n),t=-0.2/se,df=n-1,p=tcdf(t,df),h=tinv(.975,df)*se,lo=(0.2-h)*60,hi=(0.2+h)*60;
+    const W=620,H=420,g=svgIn($("bsChart"),W,H),L=60,R=600,lx=v=>L+(Math.log10(v)-1)/3*(R-L),y=lin(0,.5,170,20);
+    T(g,L,12,"p-value vs sample size (same 12-minute gain every time)",{"font-size":12,"font-weight":800,fill:"#7c3aed"});
+    yAxis(g,y,[0,.1,.2,.3,.4,.5],L,R,{f:v=>v.toFixed(1),fs:11,title:"p-value"});
+    mk("line",{x1:L,x2:R,y1:y(.05),y2:y(.05),stroke:"#e11d48","stroke-width":1.8,"stroke-dasharray":"6 4"},g);T(g,R,y(.05)-5,"α = 0.05",{"text-anchor":"end",fill:"#e11d48","font-weight":800,"font-size":12});
+    const pts=[];for(let i=0;i<=120;i++){const nn=10*Math.pow(10,3*i/120);pts.push(lx(nn)+","+y(tcdf(-0.2/(2/Math.sqrt(nn)),nn-1)))}mk("polyline",{points:pts.join(" "),fill:"none",stroke:"#7c3aed","stroke-width":2.6},g);
+    mk("circle",{cx:lx(n),cy:y(p),r:7,fill:"#ea580c",stroke:"#fff","stroke-width":2},g);
+    [10,100,1000,10000].forEach(v=>T(g,lx(v),188,fmt(v),{"text-anchor":"middle","font-size":11.5}));T(g,(L+R)/2,204,"orders sampled n (log scale)",{"text-anchor":"middle","font-size":12,"font-weight":700,fill:"#475569"});
+    // CI panel
+    const x=lin(-90,120,L,R),top=250;T(g,L,top-8,"95% CI for the time saved (minutes) vs what operations needs",{"font-size":12,"font-weight":800,fill:"#7c3aed"});
+    mk("rect",{x:x(30),y:top,width:R-x(30),height:110,fill:"#f5f3ff"},g);mk("line",{x1:x(30),x2:x(30),y1:top,y2:top+110,stroke:"#7c3aed","stroke-width":2,"stroke-dasharray":"6 4"},g);T(g,x(30)+6,top+16,"needed: ≥ 30 min",{fill:"#7c3aed","font-weight":800,"font-size":12});
+    mk("line",{x1:x(0),x2:x(0),y1:top,y2:top+110,stroke:"#94a3b8","stroke-dasharray":"3 3"},g);T(g,x(0)-5,top+16,"no gain",{"text-anchor":"end","font-size":11,fill:"#64748b"});
+    mk("line",{x1:x(Math.max(-90,lo)),x2:x(Math.min(120,hi)),y1:top+60,y2:top+60,stroke:"#0f172a","stroke-width":7,"stroke-linecap":"round"},g);mk("circle",{cx:x(12),cy:top+60,r:8,fill:"#e11d48",stroke:"#fff","stroke-width":2},g);
+    T(g,x(Math.max(-90,lo))-10,top+65,`95% CI: ${lo.toFixed(1)} to ${hi.toFixed(1)} min`,{"text-anchor":"end","font-weight":800,"font-size":13,fill:"#0f172a"});
+    xAxis(g,x,[-90,-60,-30,0,30,60,90,120],top+110,top+110,{f:v=>v,fs:11});
+    $("bsKpi").innerHTML=`<div class="kpi">SE (h)<b>${se.toFixed(4)}</b></div><div class="kpi">t<b>${f2(t)}</b></div><div class="kpi">p-value<b>${fp(p)}</b></div><div class="kpi">Significant?<b style="color:${p<.05?"#16a34a":"#e11d48"}">${p<.05?"Yes":"No"}</b></div>`;
+    $("bsOut").innerHTML=`n = <b>${fmt(n)}</b>: the gain is still <b>0.2 h = 12 min</b>, but SE = 2/√n ${n>=1000?"is tiny, so p collapses.":"is still large."} ${p<.05?(hi<30?"<b>Statistically significant, yet even the best case is below 30 min.</b> Significance ≠ importance.":"Significant, but the CI still reaches 30 min."):"Not significant: the CI still includes 0."}${n===4000?" This is the slide case: t ≈ −6.32, CI 8.3–15.7 min.":""}`}
+  S.v=23;paint()})();
+
+/* ---- 22 · practical significance ---- */
+(function(){const CS=[
+  {nm:"dispatch",u:"min",est:12,lo:8.3,hi:15.7,p:"< 0.001",sig:true,thr:30,max:40,step:.5,xr:[-5,45],v:"Compare 12 min/order × 4,000 orders with the software and retraining cost"},
+  {nm:"café",u:"min",est:1.1,lo:0.07,hi:2.13,p:"0.0188",sig:true,thr:1,max:3,step:.1,xr:[-.5,3],v:"Is 1.1 min per visit worth renovating 5 more outlets?"},
+  {nm:"hotline",u:"min",est:0.6,lo:-0.21,hi:1.41,p:"0.0713",sig:false,thr:1,max:3,step:.1,xr:[-.5,3],v:"0.6 min per call: too little evidence and too small to pay for a script rollout"}];
+  let c=0;const Th=slider("psThr",v=>v+" min",paint);
+  function setCase(k){c=k;const d=CS[k];Th.el.max=d.max;Th.el.step=d.step;Th.v=d.thr;paint()}
+  function paint(){const d=CS[c],thr=Th.v,W=620,H=200,g=svgIn($("psChart"),W,H),x=lin(d.xr[0],d.xr[1],30,600);
+    mk("rect",{x:x(thr),y:20,width:600-x(thr),height:120,fill:"#ede9fe"},g);mk("line",{x1:x(thr),x2:x(thr),y1:14,y2:140,stroke:"#7c3aed","stroke-width":2.4,"stroke-dasharray":"6 4"},g);T(g,x(thr)+6,32,"meaningful zone ≥ "+thr+" "+d.u,{fill:"#7c3aed","font-weight":800,"font-size":12.5});
+    mk("line",{x1:x(0),x2:x(0),y1:20,y2:140,stroke:"#94a3b8","stroke-dasharray":"3 3"},g);T(g,x(0)-5,32,"no gain",{"text-anchor":"end","font-size":11,fill:"#64748b"});
+    mk("line",{x1:x(d.lo),x2:x(d.hi),y1:84,y2:84,stroke:"#0f172a","stroke-width":8,"stroke-linecap":"round"},g);mk("circle",{cx:x(d.est),cy:84,r:9,fill:"#e11d48",stroke:"#fff","stroke-width":2},g);
+    T(g,x(d.est),116,`estimate ${d.est} ${d.u} · 95% CI ${d.lo} to ${d.hi}`,{"text-anchor":"middle","font-weight":800,"font-size":12.5,fill:"#0f172a"});
+    xAxis(g,x,niceTicks(d.xr[0],d.xr[1],7),140,140,{f:v=>v,fs:11,title:"time saved per order / visit / call (minutes)"});
+    const vd=d.lo>=thr?["MEANINGFUL","rej","even the smallest plausible gain meets the threshold"]:d.hi<thr?["TOO SMALL","fail","even the largest plausible gain is below the threshold"]:["UNCLEAR","mid","the plausible range straddles the threshold"];
+    $("psOut").innerHTML=`Statistical evidence: p = ${d.p} → <b>${d.sig?"significant":"not significant"}</b>. Practical: <span class="verdict ${vd[1]}">${vd[0]}</span> because ${vd[2]}.`;
+    $("svu1").textContent=`${d.est} min faster per ${d.nm==="dispatch"?"order":d.nm==="café"?"visit":"call"}`;$("svu2").textContent=`about ${d.lo} to ${d.hi} min`;$("svu3").textContent=d.v}
+  seg("psCase",dd=>setCase(+dd.c));setCase(0)})();
+
+/* ---- 23 · decision matrix game ---- */
+(function(){const K=[
+  ["Café layout","p = 0.019 · 1.1 min faster · needed ≥ 1 min","SM"],
+  ["Product page","p = 0.023 · +3.0 pp conversion · needed ≥ 2 pp","SM"],
+  ["Dispatch software","p &lt; 0.001 · 12 min faster · needed ≥ 30 min","SS"],
+  ["Hotline script","p = 0.071 · 0.6 min faster · needed ≥ 1 min","WS"],
+  ["Loyalty app pilot (40 members)","p = 0.18 · +6 pp repeat buying · needed ≥ 3 pp","WM"]];
+  const WHY={SM:"strong evidence and a gain above the threshold → pilot or roll out, after checking cost.",SS:"significant, but far smaller than the 30 minutes operations needs.",WS:"weak evidence and a small gain → no change for now.",WM:"the gain looks big but n = 40 is too small to be sure → collect more data."};
+  let pick=-1,score=0,done=0;const host=$("dmCases");
+  K.forEach(([h,d],i)=>{const e=document.createElement("div");e.className="case";e.innerHTML=`<b>${h}</b>${d}`;e.onclick=()=>{pick=i;host.querySelectorAll(".case").forEach((x,k)=>x.classList.toggle("pick",k===i))};host.appendChild(e)});
+  document.querySelectorAll("#dmat td").forEach(td=>td.onclick=()=>{if(pick<0){$("dmOut").innerHTML="First click a case card on the left.";return}
+    const k=K[pick],ok=td.dataset.q===k[2],el=host.querySelectorAll(".case")[pick];
+    if(ok){score++;done++;el.classList.remove("pick");el.classList.add("placed");td.querySelector(".drop").insertAdjacentHTML("beforeend",`<em class="ok">${k[0]}</em>`);$("dmOut").innerHTML=`✅ <b>${k[0]}</b>: ${WHY[k[2]]} Score: ${score} / 5`;pick=-1}
+    else{$("dmOut").innerHTML=`❌ Not that box for <b>${k[0]}</b>. Check both: is p &lt; 0.05? Is the gain above the business threshold? Score: ${score} / 5`}
+    if(done===5)$("dmOut").innerHTML+=" 🎉 All placed!"})})();
+
+/* ---- 24 · Excel live ---- */
+(function(){const CLASS=[7.1,5.6,8.7,10.6,12.6,9.7,7.8,7.2,11.5,14,10.2,5.9,6.7,13.9,10,4.5,9.1,6.1,7.6,8,7.4,10.9,9.2,7.7,10.5];let data=CLASS.slice();
+  function grid(){$("xlGrid").innerHTML=`<thead><tr><th></th><th>A</th></tr></thead><tbody><tr><th>1</th><td class="hdr">Wait (min)</td></tr>${data.map((v,i)=>`<tr><th>${i+2}</th><td class="num ed" contenteditable="true" data-i="${i}">${v}</td></tr>`).join("")}</tbody>`;
+    $("xlGrid").querySelectorAll("td.ed").forEach(td=>{td.addEventListener("input",()=>{const v=parseFloat(td.textContent);data[+td.dataset.i]=isNaN(v)?null:v;calc()});td.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();td.blur()}})})}
+  function calc(){const v=data.filter(x=>x!==null&&isFinite(x)),n=v.length;if(n<2){$("xlF").innerHTML="<tr><td>Need at least 2 numbers</td></tr>";return}
+    const m=mean(v),s=sd(v),t=(m-10)/(s/Math.sqrt(n)),p=tcdf(t,n-1);
+    $("xlF").innerHTML=`<tr><td>Sample size</td><td class="f">=COUNT(A2:A26)</td><td class="v">${n}</td></tr><tr><td>Sample mean</td><td class="f">=AVERAGE(A2:A26)</td><td class="v">${m.toFixed(2)}</td></tr><tr><td>Sample SD</td><td class="f">=STDEV.S(A2:A26)</td><td class="v">${s.toFixed(2)}</td></tr><tr><td>t statistic</td><td class="f">=(AVERAGE(A2:A26)-10)/(STDEV.S(A2:A26)/SQRT(COUNT(A2:A26)))</td><td class="v">${f2(t)}</td></tr><tr><td>One-tail p</td><td class="f">=T.DIST(${f2(t)},COUNT(A2:A26)-1,TRUE)</td><td class="v">${fp(p)}</td></tr><tr><td>Decision</td><td class="f">=IF(p&lt;0.05,"Reject H0","Fail to reject H0")</td><td class="v"><span class="verdict ${p<.05?"rej":"fail"}">${p<.05?"Reject H₀":"Fail to reject"}</span></td></tr>`}
+  $("xlNew").onclick=()=>{data=Array.from({length:25},()=>Math.round(Math.min(17,Math.max(3,9.3+2.5*gauss(Math.random)))*10)/10);grid();calc()};
+  $("xlBack").onclick=()=>{data=CLASS.slice();grid();calc()};grid();calc()})();
+
+/* ---- 25 · try it ---- */
+(function(){const ANS=[["s","Lower-tail (μ < 10)"],["n",0.4,0.006],["n",-1.5,0.011],["n",35,0],["n",0.0713,0.0011],["s","Fail to reject H₀"],["s","No"]];
+  $("tiChk").onclick=()=>{let sc=0;ANS.forEach((a,i)=>{const el=$("ti"+i),ck=el.closest("tr").querySelector(".ck");let ok;
+      if(a[0]==="s")ok=el.value===a[1];else{const v=parseFloat(String(el.value).replace("−","-"));ok=!isNaN(v)&&Math.abs(v-a[1])<=a[2]+1e-9}
+      if(el.value==="")ck.textContent="";else{ck.textContent=ok?"✅":"❌";if(ok)sc++}});$("tiScore").textContent=sc+" / 7"};
+  $("tiClr").onclick=()=>{ANS.forEach((a,i)=>{$("ti"+i).value="";$("ti"+i).closest("tr").querySelector(".ck").textContent=""});$("tiScore").textContent=""};
+  let left=360,iv=null;const paint=()=>{$("tiClock").textContent=Math.floor(left/60)+":"+String(left%60).padStart(2,"0");$("tiClock").style.color=left<=60?"#e11d48":""};
+  $("tiTimer").onclick=()=>{if(iv){clearInterval(iv);iv=null;$("tiTimer").textContent="▶ Resume";return}if(left<=0)left=360;$("tiTimer").textContent="⏸ Pause";iv=setInterval(()=>{left--;paint();if(left<=0){clearInterval(iv);iv=null;$("tiTimer").textContent="⏱ Restart 6:00";$("tiClock").textContent="Time!"}},1000)};paint()})();
+
+/* ---- 26 · answer reveal ---- */
+(function(){const rows=[...$("ans").children];let k=0;const show=()=>rows.forEach((r,i)=>r.classList.toggle("on",i<k));
+  $("ansNext").onclick=()=>{k=Math.min(rows.length,k+1);show()};$("ansAll").onclick=()=>{k=rows.length;show()};$("ansHide").onclick=()=>{k=0;show()}})();
+
+/* ---- 27 · sentence builder ---- */
+(function(){const EXP={"the mean café wait is below 10 minutes":["strong","does",0,"p = 0.0188; estimated cut 1.1 min vs a 1-min threshold (though the CI dips to 0.07 min, so pilot first)."],
+  "the mean dispatch time is below 8 hours":["strong","does not",1,"p < 0.001, but 12 min is far below the 30 min needed."],
+  "the mean hotline time is below 10 minutes":["weak","does not",1,"p = 0.0713 > 0.05, and 0.6 min < the 1-min threshold."],
+  "the conversion rate is above 10%":["strong","does",0,"p = 0.0228; a 3-point lift vs a 2-point threshold."]};
+  function paint(){const a=$("sb1").value,b=$("sb2").value,c=$("sb3").value,d=$("sb4").selectedIndex,e=EXP[b];
+    const ok=a===e[0]&&c===e[1]&&(d===e[2]||(b.startsWith("the mean café")&&d===2&&c==="does not"));
+    $("sbOut").innerHTML=`“The data provide <b>${a}</b> evidence that <b>${b}</b>, but the effect <b>${c}</b> meet our business threshold because <b>${$("sb4").value}</b>.”<br>${ok?"✅ Matches the NorthBrew evidence. ":"✘ Check the case: "}${e[3]}`}
+  ["sb1","sb2","sb3","sb4"].forEach(id=>$(id).addEventListener("change",paint));paint()})();
+
+/* ======================= QUIZZES ======================= */
+const QUIZ={
+  qa:[
+    {q:"NorthBrew times 25 visits and finds x̄ = 8.9 min. Which of these is the <b>parameter</b>?",o:["x̄ = 8.9 min","μ, the mean wait of all visits","n = 25","s = 2.5 min"],a:1,w:"A parameter describes the whole population and is usually unknown: μ."},
+    {q:"“Has the new page <b>increased</b> conversion above 10%?” The correct Hₐ is…",o:["p ≠ 0.10","p &gt; 0.10","p̂ &gt; 0.10","p &lt; 0.10"],a:1,w:"“Increased above” → upper-tail, about the parameter p (not p̂)."},
+    {q:"Café test: p = 0.0188 and α = 0.05. The decision is…",o:["Reject H₀","Fail to reject H₀","Accept H₀","H₀ is 1.88% likely to be true"],a:0,w:"p &lt; α → reject H₀. The p-value is not the probability that H₀ is true."},
+    {q:"Which statement correctly interprets p = 0.03?",o:["There is a 3% chance H₀ is true","If H₀ were true, results this extreme would occur about 3% of the time","There is a 97% chance the layout works","The result is 3% likely to be wrong"],a:1,w:"The p-value is calculated assuming H₀ is true."},
+    {q:"Excel for a <b>two-tailed</b> p-value with t = −2.2 and df = 24?",o:["<code>=T.DIST(-2.2,24,TRUE)</code>","<code>=2*T.DIST(-ABS(-2.2),24,TRUE)</code>","<code>=T.DIST.RT(-2.2,24)</code>","<code>=1-T.DIST(-2.2,24,TRUE)</code>"],a:1,w:"Double the area in one tail: 2 × 0.0188 = 0.0377."},
+    {q:"In the conversion z-test, the standard error under H₀ uses…",o:["p̂ = 0.13","p₀ = 0.10","0.5","the sample SD s"],a:1,w:"We assume H₀ is true, so SE = √(p₀(1 − p₀)/n) = √(0.1 × 0.9 / 400) = 0.015."}
+  ],
+  exitB:[
+    {q:"In the café case, a <b>Type I error</b> means…",o:["Concluding the layout reduces waiting when it really does not","Missing a real reduction in waiting","Choosing the wrong tail","Using x̄ instead of μ"],a:0,w:"Type I = false alarm: rejecting a true H₀."},
+    {q:"Which action lowers <b>both</b> Type I and Type II risk?",o:["Lowering α","Raising α","A larger random sample with α fixed","Switching to a two-tailed test"],a:2,w:"Changing α trades one error for the other. More (unbiased) data lowers β while α stays fixed."},
+    {q:"Dispatch hub: n = 4,000, p &lt; 0.001, gain 12 min, operations needs ≥ 30 min. The result is…",o:["Significant and practically meaningful","Significant but not practically meaningful","Not significant but meaningful","Neither"],a:1,w:"Strong evidence of a small effect → don't roll out automatically."},
+    {q:"Hotline: p = 0.071 at α = 0.05. The best wording is…",o:["Accept H₀: the script has no effect","Fail to reject H₀: the evidence is not strong enough to conclude the mean is below 10 min","Reject H₀: the mean is below 10 min","The script works 92.9% of the time"],a:1,w:"Never “accept H₀”. Weak evidence is not proof of no effect."},
+    {q:"Why can a very large sample give a tiny p-value for a tiny effect?",o:["Large samples are always biased","The standard error s/√n shrinks as n grows","The effect grows with n","α gets smaller automatically"],a:1,w:"With a tiny SE, even a small difference is many standard errors from the benchmark."},
+    {q:"When should the minimum meaningful effect (business threshold) be set?",o:["After seeing the p-value","Before the test, from business value such as cost or service level","Only if the test is significant","It always equals α"],a:1,w:"Setting it afterwards lets you pick whatever number makes the result look good."}
+  ]
+};
+
+function buildQuiz(el){
+  const qs=QUIZ[el.dataset.quiz];let i=0,score=0;const res=[];
+  function render(){
+    if(i>=qs.length){const pct=Math.round(score/qs.length*100);
+      el.innerHTML=`<div class="qcard qdone"><div class="big">${score} / ${qs.length}</div><p class="lead">${pct===100?"Perfect. You are ready for Quiz 2!":pct>=60?"Good work. Review the ones you missed.":"Worth another look: revisit the slides, then try again."}</p><div class="qnav" style="justify-content:center"><button class="btn ghost" type="button">Try again</button></div></div>`;
+      el.querySelector("button").onclick=()=>{i=0;score=0;res.length=0;render()};return}
+    const q=qs[i];const L="ABCD";
+    el.innerHTML=`<div class="qhead"><div class="qdots">${qs.map((_,k)=>`<i class="${res[k]===true?"ok":res[k]===false?"no":k===i?"cur":""}"></i>`).join("")}</div><div class="qscore">Question ${i+1} of ${qs.length} · Score ${score}</div></div>
+      <div class="qcard"><div class="qq">${q.q}</div><div class="qopts">${q.o.map((o,k)=>`<button class="qopt" type="button" data-k="${k}"><span class="L">${L[k]}</span><span>${o}</span></button>`).join("")}</div>
+      <div class="qwhy"></div><div class="qnav"><button class="btn" type="button" disabled>${i===qs.length-1?"See score":"Next question"} →</button></div></div>`;
+    const why=el.querySelector(".qwhy"),nx=el.querySelector(".qnav .btn");
+    el.querySelectorAll(".qopt").forEach(b=>b.onclick=()=>{const k=+b.dataset.k,ok=k===q.a;if(ok)score++;res[i]=ok;
+      el.querySelectorAll(".qopt").forEach(x=>{x.disabled=true;if(+x.dataset.k===q.a)x.classList.add("right")});if(!ok)b.classList.add("wrong");
+      why.innerHTML=(ok?"✅ <b>Correct.</b> ":"❌ <b>Not quite.</b> ")+q.w;why.classList.add("show");
+      el.querySelector(".qscore").textContent=`Question ${i+1} of ${qs.length} · Score ${score}`;el.querySelectorAll(".qdots i")[i].className=ok?"ok":"no";nx.disabled=false;nx.focus()});
+    nx.onclick=()=>{i++;render()};
+  }
+  render();
+}
+
+/* ======================= DECK ======================= */
+const slides=[...document.querySelectorAll(".slide")];
+const deck=$("deck");
+slides.forEach(s=>s.querySelectorAll(".quiz").forEach(buildQuiz));
+document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(+b.dataset.go-1)));
+const menuList=$("menuList");
+const accOf=s=>getComputedStyle(s).getPropertyValue("--acc").trim()||"#2563eb";
+const PARTB=slides.findIndex(s=>s.classList.contains("partb"));
+slides.forEach((s,i)=>{
+  if(i===0){const h=document.createElement("h4");h.textContent=MENU_A;menuList.appendChild(h)}
+  if(i===PARTB){const h=document.createElement("h4");h.textContent=MENU_B;h.style.marginTop="14px";menuList.appendChild(h)}
+  if(!s.classList.contains("title-slide")){const f=document.createElement("div");f.className="foot";f.innerHTML=`<span>BPMNK2033 · ${i<PARTB?FOOT_A:FOOT_B}</span><span>${i+1}</span>`;s.appendChild(f)}
+  const a=document.createElement("a");a.href="#"+(i+1);a.innerHTML=`<span class="n" style="background:${accOf(s)}">${i+1}</span>${esc(s.dataset.title||"Slide "+(i+1))}`;
+  a.onclick=e=>{e.preventDefault();go(i);toggleMenu(false)};menuList.appendChild(a)});
+let cur=-1;
+function go(n){
+  n=Math.max(0,Math.min(slides.length-1,n));if(n===cur)return;
+  if(document.body.classList.contains("mobile")){cur=n;slides[n].scrollIntoView({behavior:"smooth"});return}
+  slides.forEach((s,i)=>{s.classList.toggle("active",i===n);s.classList.toggle("prev",i<n)});
+  cur=n;$("count").textContent=`${n+1} / ${slides.length}`;
+  $("progress").style.width=((n+1)/slides.length*100)+"%";
+  menuList.querySelectorAll("a").forEach((a,i)=>a.classList.toggle("cur",i===n));
+  if(location.hash!=="#"+(n+1))history.replaceState(null,"","#"+(n+1));
+  hideTip();
+  if(!timerStarted&&n>0&&n!==PARTB)startTimer();
+}
+function fit(){
+  const mobile=window.innerWidth<760;document.body.classList.toggle("mobile",mobile);
+  if(mobile){deck.style.transform="";return}
+  const sc=Math.min(window.innerWidth/1320,(window.innerHeight-70)/736);deck.style.transform=`scale(${sc})`;
+}
+window.addEventListener("resize",fit);
+document.addEventListener("keydown",e=>{
+  if(e.target.matches("input,select,textarea"))return;
+  if(document.body.classList.contains("mobile"))return;
+  const k=e.key;
+  if(["ArrowRight","PageDown"," "].includes(k)){e.preventDefault();go(cur+1)}
+  else if(["ArrowLeft","PageUp"].includes(k)){e.preventDefault();go(cur-1)}
+  else if(k==="Home")go(0);else if(k==="End")go(slides.length-1);
+  else if(k==="m"||k==="M")toggleMenu();else if(k==="f"||k==="F")toggleFs();else if(k==="t"||k==="T")toggleTimer();
+  else if(k==="Escape")toggleMenu(false);
+});
+$("prevBtn").onclick=()=>go(cur-1);
+$("nextBtn").onclick=()=>go(cur+1);
+$("menuBtn").onclick=()=>toggleMenu();
+$("scrim").onclick=()=>toggleMenu(false);
+$("fsBtn").onclick=toggleFs;
+function toggleMenu(v){const m=$("menu");const o=v===undefined?!m.classList.contains("open"):v;m.classList.toggle("open",o);$("scrim").classList.toggle("show",o)}
+function toggleFs(){if(!document.fullscreenElement)document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});else document.exitFullscreen()}
+let tx=null;document.addEventListener("touchstart",e=>{if(e.target.closest(".panel,.quiz,select,.chart,.choose,.tdes,.dash,.heatwrap"))return;tx=e.touches[0].clientX},{passive:true});
+document.addEventListener("touchend",e=>{if(tx===null||document.body.classList.contains("mobile"))return;const dx=e.changedTouches[0].clientX-tx;if(Math.abs(dx)>60)go(cur+(dx<0?1:-1));tx=null});
+const LIMIT=70*60;let tStart=0,tAcc=0,tRun=false,timerStarted=false;const tEl=$("timer");
+function startTimer(){timerStarted=true;if(!tRun){tRun=true;tStart=Date.now()}}
+function toggleTimer(){timerStarted=true;if(tRun){tAcc+=Date.now()-tStart;tRun=false}else{tRun=true;tStart=Date.now()}paint()}
+function paint(){const s=Math.floor((tAcc+(tRun?Date.now()-tStart:0))/1000);const mm=String(Math.floor(s/60)).padStart(2,"0"),ss=String(s%60).padStart(2,"0");
+  tEl.textContent=(tRun?"⏸ ":"▶ ")+mm+":"+ss;tEl.classList.toggle("over",s>LIMIT)}
+setInterval(paint,1000);
+tEl.onclick=toggleTimer;tEl.ondblclick=()=>{tAcc=0;tRun=false;timerStarted=false;paint()};
+fit();
+const h0=parseInt(location.hash.slice(1),10);go(isNaN(h0)?0:h0-1);
+window.addEventListener("hashchange",()=>{const n=parseInt(location.hash.slice(1),10);if(!isNaN(n))go(n-1)});
+
+</script>
+</body>
+</html>

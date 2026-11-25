@@ -13,6 +13,9 @@ bida/
 │   └── index.html        ← Chapter 4: Descriptive Statistics (2 lectures)
 ├── chapter5/
 │   └── index.html        ← Chapter 5: Probability Distributions & Data Modelling (2 lectures)
+├── chapter6/
+│   ├── index.html        ← Chapter 6: Statistical Inference (2 lectures)
+│   └── BIDA_Ch6_NorthBrew_Case_Student.xlsx  ← practice workbook linked from slide 24
 ├── chapter4-5/
 │   └── index.html        ← redirect to chapter3/ (old link)
 └── README.md

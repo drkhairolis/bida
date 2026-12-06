@@ -1445,7 +1445,7 @@ floaters("partbViz7",[[10,0,"One line per delivery count",230,mPl],[230,170,"Wor
       if(sq)mk("rect",{x:x(a)+2,y:Math.min(py,ph),width:side,height:side,fill:"#fb923c","fill-opacity":.22,stroke:"#ea580c","stroke-width":1},s);
       mk("line",{x1:x(a),x2:x(a),y1:py,y2:ph,stroke:"#ea580c","stroke-width":2},s)});
     mk("line",{x1:x(40),x2:x(110),y1:y(b0+b1*40),y2:y(b0+b1*110),stroke:"#4f46e5","stroke-width":3},s);
-    mk("path",{d:`M${x(XB)-7},${y(YB)}h14M${x(XB)},${y(YB)-7}v14`,stroke:"#0f172a","stroke-width":2},s);T(s,x(XB)+8,y(YB)+16,"(x̄, ȳ) = (80, 6.7)",{"font-size":11,fill:"#334155","font-weight":700});
+    mk("path",{d:`M${x(XB)-7},${y(YB)}h14M${x(XB)},${y(YB)-7}v14`,stroke:"#0f172a","stroke-width":2},s);mk("line",{x1:x(XB),x2:x(XB),y1:y(YB)+9,y2:y(2.9),stroke:"#94a3b8","stroke-width":1.2,"stroke-dasharray":"3 3"},s);T(s,x(XB),y(2.4),"+ = average point (x̄, ȳ) = (80, 6.7)",{"font-size":12,fill:"#0f172a","font-weight":800,"text-anchor":"middle",stroke:"#fff","stroke-width":4,"paint-order":"stroke"});
     B10.forEach(([a,b])=>mk("circle",{cx:x(a),cy:y(b),r:6,fill:"#2563eb",stroke:"#fff","stroke-width":1.5},s));
     best=Math.min(best,sse);$("lsSSE").textContent=sse.toFixed(2);$("lsBestSoFar").textContent=best.toFixed(2);
     const gap=sse-M1.SSE;$("lsMsg").innerHTML=gap<0.02?"🎉 <b>That is the least squares line.</b> No other line has smaller SSE.":gap<1?"Very close! Tip: the best line passes through (x̄, ȳ).":gap<5?"Getting there. Watch the total area of the squares.":"Large squares = big errors. Each error counts <b>squared</b>."}

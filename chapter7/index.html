@@ -1,0 +1,1764 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 7 · Linear Regression | BPMNK2033</title>
+<meta name="description" content="BPMNK2033 Business Intelligence & Data Analytics — Chapter 7: Linear Regression. Interactive slides on simple and multiple regression, the least squares method and model fit (R², adjusted R²) using the Butler Trucking data.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#e9eef6; --paper:#ffffff; --ink:#0f172a; --muted:#475569; --soft:#64748b; --line:#e2e8f0; --line2:#cbd5e1;
+  --blue:#2563eb; --teal:#0d9488; --violet:#7c3aed; --amber:#d97706; --orange:#ea580c; --green:#16a34a;
+  --rose:#e11d48; --pink:#db2777; --cyan:#0891b2; --indigo:#4f46e5; --xl:#107c41;
+  --acc:var(--blue);
+  --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+body{overflow:hidden;background:radial-gradient(1200px 600px at 10% 0%,#dbeafe 0,transparent 60%),radial-gradient(900px 600px at 100% 100%,#fce7f3 0,transparent 55%),var(--bg)}
+button{font-family:inherit}
+/* ---------- stage ---------- */
+#viewport{position:fixed;inset:0 0 58px 0;display:flex;align-items:center;justify-content:center}
+#deck{width:1280px;height:720px;position:relative;transform-origin:center center;flex:none}
+.slide{position:absolute;inset:0;background:var(--paper);border-radius:22px;box-shadow:0 30px 80px -30px rgba(15,23,42,.35),0 2px 6px rgba(15,23,42,.06);
+  padding:44px 56px 64px;overflow:hidden;opacity:0;visibility:hidden;transform:translateX(40px) scale(.985);transition:opacity .45s ease,transform .45s cubic-bezier(.2,.7,.2,1),visibility 0s .45s}
+.slide.active{opacity:1;visibility:visible;transform:none;transition:opacity .45s ease,transform .45s cubic-bezier(.2,.7,.2,1)}
+.slide.prev{transform:translateX(-40px) scale(.985)}
+.slide::before{content:"";position:absolute;left:0;top:0;right:0;height:6px;background:linear-gradient(90deg,var(--acc),color-mix(in srgb,var(--acc) 40%,#fff))}
+.slide::after{content:"";position:absolute;right:-120px;top:-120px;width:340px;height:340px;border-radius:50%;background:color-mix(in srgb,var(--acc) 9%,transparent);pointer-events:none}
+[data-acc=blue]{--acc:var(--blue)}[data-acc=teal]{--acc:var(--teal)}[data-acc=violet]{--acc:var(--violet)}[data-acc=amber]{--acc:var(--amber)}
+[data-acc=orange]{--acc:var(--orange)}[data-acc=green]{--acc:var(--green)}[data-acc=rose]{--acc:var(--rose)}[data-acc=pink]{--acc:var(--pink)}
+[data-acc=cyan]{--acc:var(--cyan)}[data-acc=indigo]{--acc:var(--indigo)}[data-acc=xl]{--acc:var(--xl)}
+.kicker{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);margin-bottom:6px}
+.kicker::before{content:"";width:18px;height:3px;border-radius:2px;background:var(--acc)}
+h1,h2,h3{margin:0;letter-spacing:-.02em}
+h2{font-size:38px;font-weight:800;line-height:1.1;margin-bottom:18px}
+h2 .fn{font-family:var(--mono);color:var(--acc);font-weight:700}
+h3{font-size:18px;font-weight:700;margin-bottom:8px}
+p{margin:0 0 12px;line-height:1.55;font-size:17px;color:var(--muted)}
+.lead{font-size:19px;color:#334155}
+code,.code{font-family:var(--mono);font-size:.92em}
+/* show >=, <=, <> exactly as typed (JetBrains Mono would draw them as ≥ ≤ ≠) */
+*,*::before,*::after{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
+.cols{display:grid;grid-template-columns:1fr 1.25fr;gap:32px;align-items:start}
+.cols.even{grid-template-columns:1fr 1fr}
+.cols.wide-r{grid-template-columns:.86fr 1.5fr}
+.syntax{font-family:var(--mono);font-size:17px;background:#0f172a;color:#e2e8f0;padding:14px 16px;border-radius:12px;margin:4px 0 14px;line-height:1.5;overflow-x:auto}
+.syntax .f{color:#7dd3fc;font-weight:700}.syntax .a{color:#fcd34d}.syntax .o{color:#94a3b8}.syntax .s{color:#86efac}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.tint{background:color-mix(in srgb,var(--acc) 7%,#fff);border-color:color-mix(in srgb,var(--acc) 25%,#fff)}
+.callout{border-left:4px solid var(--acc);background:color-mix(in srgb,var(--acc) 7%,#fff);padding:10px 14px;border-radius:0 12px 12px 0;font-size:15px;color:#334155;line-height:1.5;margin:10px 0}
+.callout b{color:var(--ink)}
+.callout.warn{--acc:var(--rose)}
+ul.tidy{margin:0;padding:0;list-style:none}
+ul.tidy li{position:relative;padding:6px 0 6px 26px;font-size:16.5px;line-height:1.45;color:#334155}
+ul.tidy li::before{content:"";position:absolute;left:4px;top:13px;width:10px;height:10px;border-radius:3px;background:var(--acc);transform:rotate(45deg)}
+.pill{display:inline-block;font-family:var(--mono);font-size:13px;font-weight:600;padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--acc) 12%,#fff);color:color-mix(in srgb,var(--acc) 80%,#000);border:1px solid color-mix(in srgb,var(--acc) 30%,#fff)}
+.foot{position:absolute;left:56px;right:56px;bottom:18px;display:flex;justify-content:space-between;font-size:12px;color:var(--soft);pointer-events:none}
+table.mini{border-collapse:collapse;width:100%;font-size:15px}
+table.mini th,table.mini td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.mini th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft);font-weight:700}
+table.mini td code{color:var(--acc);font-weight:600}
+/* ---------- chrome ---------- */
+#progress{position:fixed;left:0;top:0;height:4px;background:linear-gradient(90deg,var(--blue),var(--violet),var(--pink),var(--orange));width:0;transition:width .4s ease;z-index:30}
+#hud{position:fixed;right:16px;bottom:14px;display:flex;gap:8px;align-items:center;z-index:30}
+#hud button,#hud .count{height:38px;min-width:38px;border-radius:12px;border:1px solid var(--line2);background:rgba(255,255,255,.92);backdrop-filter:blur(6px);color:var(--ink);font-size:15px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0 10px;box-shadow:0 4px 14px -6px rgba(15,23,42,.25)}
+#hud button:hover{border-color:var(--blue);color:var(--blue)}
+#hud .count{cursor:default;font-variant-numeric:tabular-nums;font-size:13px}
+#timer{font-variant-numeric:tabular-nums;font-size:13px!important}
+#timer.over{color:var(--rose)!important;border-color:var(--rose)!important}
+#menu{position:fixed;left:0;top:0;bottom:0;width:340px;background:#fff;box-shadow:20px 0 60px -20px rgba(15,23,42,.35);z-index:40;transform:translateX(-105%);transition:transform .3s ease;overflow-y:auto;padding:20px 14px}
+#menu.open{transform:none}
+#menu h4{margin:4px 10px 12px;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--soft)}
+#menu a{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;color:var(--ink);text-decoration:none;font-size:14.5px;font-weight:500}
+#menu a:hover{background:#f1f5f9}
+#menu a.cur{background:#eff6ff;color:var(--blue);font-weight:700}
+#menu a .n{width:26px;height:26px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;flex:none}
+#scrim{position:fixed;inset:0;background:rgba(15,23,42,.25);z-index:35;display:none}
+#scrim.show{display:block}
+#help{position:fixed;left:16px;bottom:14px;font-size:12px;color:var(--soft);z-index:30;background:rgba(255,255,255,.8);padding:6px 10px;border-radius:10px;border:1px solid var(--line)}
+kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:#fff;color:var(--ink)}
+/* ---------- title ---------- */
+.title-slide{background:linear-gradient(135deg,#0b3d2e 0%,#107c41 45%,#16a34a 100%)!important;color:#fff}
+.title-slide::before{display:none}
+.title-slide::after{background:rgba(255,255,255,.07);width:520px;height:520px;right:-160px;top:-160px}
+.title-slide .kicker{color:#bbf7d0}.title-slide .kicker::before{background:#bbf7d0}
+.title-slide h1{font-size:64px;line-height:1.02;font-weight:800;margin:14px 0 18px;max-width:700px}
+.title-slide h1 span{color:#bbf7d0}
+.title-slide p{color:#dcfce7;font-size:20px;max-width:600px}
+.title-meta{position:absolute;left:56px;bottom:56px;display:flex;gap:28px;font-size:14px;color:#dcfce7}
+.title-meta b{display:block;color:#fff;font-size:16px}
+.floaters{position:absolute;right:40px;top:120px;width:400px;height:480px}
+.floater{position:absolute;font-family:var(--mono);font-size:17px;font-weight:600;background:rgba(255,255,255,.96);color:#0f172a;padding:10px 14px;border-radius:12px;box-shadow:0 18px 40px -16px rgba(0,0,0,.45);animation:bob 6s ease-in-out infinite;white-space:nowrap}
+.floater i{font-style:normal;color:var(--xl)}
+.floater.b{animation-delay:-1.5s}.floater.c{animation-delay:-3s}.floater.d{animation-delay:-4.5s}.floater.e{animation-delay:-2.2s}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+/* ---------- agenda ---------- */
+.agenda{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin-top:22px}
+.ag{border-radius:16px;padding:16px 14px;color:#fff;min-height:250px;display:flex;flex-direction:column;position:relative;overflow:hidden;transition:transform .2s}
+.ag:hover{transform:translateY(-4px)}
+.ag .t{font-family:var(--mono);font-size:13px;opacity:.9}
+.ag .h{font-size:18px;font-weight:800;margin:8px 0 6px;line-height:1.2}
+.ag .d{font-size:13.5px;opacity:.95;line-height:1.45}
+.ag .m{margin-top:auto;font-size:30px;font-weight:800;opacity:.9}
+.ag .m small{font-size:13px;font-weight:600}
+.bar70{display:flex;height:14px;border-radius:8px;overflow:hidden;margin-top:18px}
+/* ---------- outcomes ---------- */
+.oc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:8px}
+.oc{border-radius:16px;padding:18px;border:1px solid var(--line);background:#fff;position:relative}
+.oc .num{width:34px;height:34px;border-radius:10px;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;margin-bottom:10px}
+.oc h3{font-size:17px}
+.oc p{font-size:14.5px;margin:0}
+.oc .fns{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px}
+/* ---------- anatomy ---------- */
+.anat{font-family:var(--mono);font-size:44px;font-weight:700;display:flex;flex-wrap:wrap;gap:2px;padding:26px 24px;background:#0f172a;border-radius:18px;color:#e2e8f0;margin:6px 0 16px}
+.anat span{padding:4px 6px;border-radius:8px;cursor:pointer;transition:background .15s,transform .15s;position:relative}
+.anat span:hover,.anat span.on{background:rgba(255,255,255,.12);transform:translateY(-2px)}
+.anat .p-eq{color:#fda4af}.anat .p-fn{color:#7dd3fc}.anat .p-br{color:#cbd5e1}.anat .p-rg{color:#fcd34d}.anat .p-cm{color:#94a3b8}.anat .p-tx{color:#86efac}.anat .p-lt{color:#c4b5fd}
+.anat.small{font-size:30px;padding:20px}
+.anat-explain{min-height:90px;display:flex;gap:14px;align-items:flex-start}
+.anat-explain .big{font-family:var(--mono);font-size:22px;font-weight:700;color:var(--acc);min-width:120px}
+/* ---------- sheet widget ---------- */
+.sheet-w{border:1px solid var(--line2);border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 10px 30px -18px rgba(15,23,42,.35)}
+.sheet-w .fbar{display:flex;align-items:center;gap:0;border-bottom:1px solid var(--line2);background:#f8fafc}
+.sheet-w .fbar .nm{font-family:var(--mono);font-size:12.5px;color:var(--soft);width:56px;text-align:center;border-right:1px solid var(--line2);padding:10px 0;font-weight:600}
+.sheet-w .fbar .fx{font-family:Georgia,serif;font-style:italic;color:var(--xl);font-weight:700;padding:0 10px;font-size:16px}
+.sheet-w .fbar input{flex:1;border:0;outline:0;background:#fff;font-family:var(--mono);font-size:15px;padding:10px 12px;color:var(--ink);min-width:0;border-left:1px solid var(--line)}
+.sheet-w .fbar input:focus{box-shadow:inset 0 -2px 0 var(--xl)}
+.sheet-w .fbar button{border:0;background:var(--xl);color:#fff;font-weight:700;font-size:13px;padding:0 14px;align-self:stretch;cursor:pointer}
+.sheet-w .fbar button:hover{filter:brightness(1.1)}
+.sheet-w .presets{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line);background:#fff}
+.sheet-w .presets button{font-family:var(--mono);font-size:12px;border:1px solid var(--line2);background:#f8fafc;border-radius:8px;padding:4px 8px;cursor:pointer;color:#334155;transition:all .15s}
+.sheet-w .presets button.mistake{border:1px dashed #fda4af;background:#fff1f2;color:#9f1239}
+.sheet-w .presets button.mistake::before{content:"✗ mistake · ";font-family:var(--sans);font-weight:700;font-size:11px}
+.sheet-w .presets button.mistake.on{border:1.5px solid var(--rose);background:#ffe4e6;color:#9f1239}
+.sheet-w .presets button:not(.mistake):hover,.sheet-w .presets button.on:not(.mistake){border-color:var(--acc);color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,#fff)}
+.sheet-w .out{display:flex;align-items:center;gap:12px;padding:9px 12px;border-bottom:1px solid var(--line);min-height:44px;background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 6%,#fff),#fff)}
+.sheet-w .out .lbl{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+.sheet-w .out .val{font-family:var(--mono);font-size:20px;font-weight:700;color:var(--ink)}
+.sheet-w .out .val.err{color:var(--rose)}
+.sheet-w .out .msg{font-size:13px;color:var(--muted);line-height:1.35;flex:1}
+.sheet-w .out .msg.err{color:#9f1239}
+.sheet-w .out .fixbtn{flex:none;align-self:center;border:0;border-radius:999px;background:#15803d;color:#fff;font:700 13px var(--sans);padding:8px 14px;cursor:pointer;white-space:nowrap}
+.sheet-w .out .fixbtn:hover{background:#166534}
+.sheet-w .hint{font-size:12.5px;color:#92400e;background:#fffbeb;border-bottom:1px solid #fde68a;padding:6px 12px;display:none}
+.sheet-w .hint.show{display:block}
+.sheet-w .opts{display:flex;gap:14px;align-items:center;padding:6px 12px;font-size:13px;color:var(--muted);border-bottom:1px solid var(--line)}
+.sheet-w .opts label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.gridwrap{overflow:auto;max-height:396px}
+.slide[data-title="Formula playground"] .gridwrap{max-height:360px}
+table.grid{border-collapse:separate;border-spacing:0;font-size:12.5px;width:100%;font-variant-numeric:tabular-nums}
+table.grid th,table.grid td{border-right:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;padding:0 8px;height:17px;line-height:17px;white-space:nowrap;transition:background .2s,box-shadow .2s}
+table.grid thead th{position:sticky;top:0;background:#f1f5f9;color:#475569;font-weight:600;font-size:11.5px;text-align:center;z-index:2;height:22px}
+table.grid tbody th{background:#f1f5f9;color:#64748b;font-weight:600;font-size:11px;text-align:center;width:34px;position:sticky;left:0;z-index:1}
+table.grid td.num{text-align:right}
+table.grid td.hdr{font-weight:700;color:#0f172a;background:#f8fafc}
+table.grid td.used{background:color-mix(in srgb,var(--acc) 14%,#fff);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 40%,#fff)}
+table.grid td.hit{background:#fde68a!important;box-shadow:inset 0 0 0 2px #d97706!important;font-weight:700}
+table.grid td.scan{background:#bfdbfe!important}
+table.grid td.fillc{font-weight:700;text-align:center}
+table.grid td.good{color:#15803d;background:#f0fdf4}
+table.grid td.bad{color:#be123c;background:#fff1f2}
+table.grid td.neu{color:#1e3a8a;background:#eff6ff}
+table.grid td.f2{box-shadow:inset 0 0 0 2px var(--xl)!important}
+table.grid th.colsel{background:color-mix(in srgb,var(--acc) 22%,#f1f5f9);color:var(--ink)}
+.sheet-w.nogrid .gridwrap{display:none}
+/* ---------- quiz ---------- */
+.quiz{max-width:880px}
+.qmini .qhead{margin-bottom:6px}
+.qmini .qcard{padding:12px 14px;border-radius:14px}
+.qmini .qcard .qq{font-size:16px;margin-bottom:10px}
+.qmini .qopts{gap:7px}
+.qmini .qopt{padding:6px 9px;font-size:14px;border-radius:10px}
+.qmini .qopt code{font-size:12.5px}
+.qmini .qopt .L{width:22px;height:22px;font-size:12px}
+.qmini .qwhy{margin-top:8px;font-size:13.5px;padding:7px 10px;line-height:1.4}
+.qmini .qnav{margin-top:8px}
+.qmini .btn{padding:6px 14px;font-size:14px}
+.qhead{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.qdots{display:flex;gap:6px}
+.qdots i{width:28px;height:8px;border-radius:4px;background:var(--line)}
+.qdots i.cur{background:var(--acc)}.qdots i.ok{background:var(--green)}.qdots i.no{background:var(--rose)}
+.qscore{margin-left:auto;font-weight:700;color:var(--muted);font-size:14px}
+.qcard{border:1px solid var(--line);border-radius:18px;padding:22px 24px;background:#fff;box-shadow:0 14px 34px -22px rgba(15,23,42,.35)}
+.qcard .qq{font-size:22px;font-weight:700;line-height:1.35;margin-bottom:16px}
+.qcard .qq code{background:#f1f5f9;padding:1px 6px;border-radius:6px;color:#0f172a}
+.qopts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.qopt{text-align:left;border:2px solid var(--line);background:#fff;border-radius:14px;padding:12px 14px;font-size:16px;cursor:pointer;display:flex;gap:10px;align-items:flex-start;transition:all .15s;color:var(--ink);line-height:1.35}
+.qopt:hover:not(:disabled){border-color:var(--acc);background:color-mix(in srgb,var(--acc) 5%,#fff)}
+.qopt .L{flex:none;width:26px;height:26px;border-radius:8px;background:#f1f5f9;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:var(--muted)}
+.qopt code{font-size:14.5px}
+.qopt.right{border-color:var(--green);background:#f0fdf4}.qopt.right .L{background:var(--green);color:#fff}
+.qopt.wrong{border-color:var(--rose);background:#fff1f2}.qopt.wrong .L{background:var(--rose);color:#fff}
+.qopt:disabled{cursor:default}
+.qwhy{margin-top:14px;font-size:15px;color:#334155;padding:10px 14px;border-radius:12px;background:#f8fafc;display:none;line-height:1.5}
+.qwhy.show{display:block}
+.qnav{display:flex;justify-content:flex-end;margin-top:14px;gap:10px}
+.btn{border:0;border-radius:12px;padding:10px 18px;font-weight:700;font-size:15px;cursor:pointer;background:var(--acc);color:#fff;box-shadow:0 8px 20px -10px var(--acc)}
+.btn.ghost{background:#fff;color:var(--acc);border:2px solid var(--acc);box-shadow:none}
+.btn:disabled{opacity:.4;cursor:default}
+.qdone{text-align:center;padding:26px}
+.qdone .big{font-size:64px;font-weight:800;color:var(--acc)}
+/* ---------- misc components ---------- */
+.ops{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.op{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff}
+.op b{font-family:var(--mono);font-size:22px;color:var(--acc)}
+.op span{display:block;font-size:13px;color:var(--muted)}
+.tt{border-collapse:collapse;font-size:15px;margin-top:6px}
+.tt th,.tt td{padding:6px 12px;border:1px solid var(--line);text-align:center}
+.tt th{background:#f8fafc;font-size:12.5px;color:var(--soft)}
+.T{color:var(--green);font-weight:800}.F{color:var(--rose);font-weight:800}
+.errgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.errc{border-radius:14px;padding:14px;border:1px solid var(--line);background:#fff;cursor:pointer;transition:transform .15s,box-shadow .15s}
+.errc:hover{transform:translateY(-3px);box-shadow:0 14px 30px -18px rgba(15,23,42,.4)}
+.errc .code{font-family:var(--mono);font-weight:800;font-size:20px;color:var(--rose)}
+.errc p{font-size:13.5px;margin:6px 0 0;line-height:1.45}
+.errc .try{font-family:var(--mono);font-size:12px;color:var(--soft);margin-top:8px;display:block}
+.recap{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.rc{border-radius:14px;padding:14px;color:#fff}
+.rc b{font-family:var(--mono);font-size:17px;display:block;margin-bottom:4px}
+.rc span{font-size:13.5px;opacity:.95;line-height:1.4;display:block}
+.build{display:flex;flex-direction:column;gap:10px}
+.build label{font-size:13px;font-weight:700;color:var(--soft);text-transform:uppercase;letter-spacing:.06em}
+.build select{font-family:var(--sans);font-size:15px;padding:9px 10px;border-radius:10px;border:1px solid var(--line2);background:#fff;width:100%}
+.vparts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 10px}
+.vparts div{border-radius:10px;padding:8px 10px;font-size:13.5px;line-height:1.35;color:#334155;background:#f8fafc;border:1px solid var(--line)}
+.vparts b{font-family:var(--mono);display:block;font-size:13px}
+.dict td:first-child{font-family:var(--mono);font-weight:700;color:var(--acc);width:40px}
+.src{font-size:12px;color:var(--soft);margin-top:10px;line-height:1.4}
+.vh{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+.vh .card{font-size:14px;color:#334155;line-height:1.45}
+.arrowdemo{display:flex;gap:4px;margin:8px 0}
+.arrowdemo i{width:26px;height:18px;border-radius:4px;background:#e2e8f0}
+.arrowdemo i.k{background:var(--acc)}.arrowdemo i.r{background:#fcd34d}
+/* ---------- mobile: stacked scroll ---------- */
+body.mobile{overflow:auto}
+body.mobile #viewport{position:static;inset:auto;display:block;padding:12px 12px 90px}
+body.mobile #deck{width:auto;height:auto;transform:none!important}
+body.mobile .slide{position:relative;inset:auto;opacity:1;visibility:visible;transform:none;margin-bottom:16px;padding:28px 16px 40px;border-radius:18px}
+body.mobile .cols,body.mobile .cols.even,body.mobile .cols.wide-r,body.mobile .vh{grid-template-columns:minmax(0,1fr)!important;gap:18px}
+body.mobile .cols>*,body.mobile .vh>*,body.mobile .errgrid>*,body.mobile .oc-grid>*,body.mobile .qopts>*{min-width:0}
+body.mobile .slide{max-width:100%}
+body.mobile .sheet-w{max-width:100%}
+body.mobile .gridwrap{max-height:60vh;-webkit-overflow-scrolling:touch}
+body.mobile .gridwrap::before{content:"← swipe the table sideways to see all columns →";display:block;position:sticky;left:0;font-size:11px;color:#64748b;padding:4px 8px;background:#f8fafc;border-bottom:1px solid #e2e8f0}
+body.mobile .sheet-w .fbar input{font-size:16px}
+body.mobile table.grid{font-size:11px}
+body.mobile table.grid th,body.mobile table.grid td{padding:0 5px}
+body.mobile table.grid tbody th{width:24px}
+body.mobile .sheet-w .presets button{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left}
+body.mobile .sheet-w .out{flex-wrap:wrap}
+body.mobile .syntax{font-size:14px;white-space:pre-wrap;word-break:break-word}
+body.mobile .qcard{padding:16px}
+body.mobile .qcard .qq{font-size:18px}
+body.mobile .qopt span{min-width:0;overflow-wrap:anywhere}
+body.mobile .qopt code{white-space:normal;overflow-wrap:anywhere}
+body.mobile table.mini{font-size:14px}
+body.mobile table.mini td,body.mobile table.mini th{padding:6px}
+body.mobile .anat{font-size:22px;padding:14px}
+body.mobile .anat.small{font-size:16px}
+body.mobile p,body.mobile .callout,body.mobile li{overflow-wrap:anywhere}
+body.mobile .agenda{grid-template-columns:1fr 1fr}
+body.mobile .ag{min-height:0}
+body.mobile .oc-grid,body.mobile .errgrid,body.mobile .recap{grid-template-columns:1fr}
+body.mobile .qopts{grid-template-columns:1fr}
+body.mobile h2{font-size:28px}
+body.mobile .title-slide h1{font-size:40px}
+body.mobile .floaters{display:none}
+body.mobile .title-meta{position:static;margin-top:24px;flex-wrap:wrap}
+body.mobile .anat{font-size:24px}
+body.mobile .foot{position:static;margin-top:16px}
+body.mobile #help,body.mobile #hud .count,body.mobile #prevBtn,body.mobile #nextBtn,body.mobile #timer,body.mobile #fsBtn{display:none}
+body.mobile .ops{grid-template-columns:1fr 1fr}
+@media print{body{overflow:visible}#hud,#help,#progress,#menu{display:none}#viewport{position:static;display:block}#deck{transform:none!important;width:auto;height:auto}.slide{position:relative;opacity:1;visibility:visible;transform:none;page-break-after:always;box-shadow:none;border:1px solid #ddd;width:1280px;height:720px;margin:0 auto 20px}}
+
+/* ================= Chapter 4 & 5 additions ================= */
+.title-slide.viz{background:linear-gradient(135deg,#1e1b4b 0%,#4338ca 42%,#7c3aed 72%,#db2777 100%)!important}
+.title-slide.viz .kicker{color:#e0e7ff}.title-slide.viz .kicker::before{background:#e0e7ff}
+.title-slide.viz h1 span{color:#fbcfe8}
+.title-slide.viz p{color:#e0e7ff}
+.title-slide.viz .title-meta{color:#e0e7ff}
+.title-slide.partb{background:linear-gradient(135deg,#083344 0%,#0e7490 45%,#0d9488 75%,#4f46e5 100%)!important}
+.title-slide.partb .kicker{color:#ccfbf1}.title-slide.partb .kicker::before{background:#ccfbf1}
+.title-slide.partb h1 span{color:#a5f3fc}
+.title-slide.partb p{color:#ccfbf1}
+.vizfloat{position:absolute;right:48px;top:96px;width:430px;height:500px}
+.vizfloat .fc{position:absolute;background:rgba(255,255,255,.96);border-radius:16px;padding:12px;box-shadow:0 22px 50px -20px rgba(0,0,0,.55);animation:bob 6s ease-in-out infinite}
+.vizfloat .fc:nth-child(2){animation-delay:-1.6s}.vizfloat .fc:nth-child(3){animation-delay:-3.1s}.vizfloat .fc:nth-child(4){animation-delay:-4.4s}
+.vizfloat .fc b{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#64748b;margin-bottom:4px}
+/* controls */
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+.ctl .lab{font-size:12px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--soft);margin-right:2px}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:12px;overflow:hidden;background:#f8fafc;flex:none}
+.seg button{border:0;background:none;padding:7px 12px;font-weight:700;font-size:13.5px;color:var(--muted);cursor:pointer;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--acc);color:#fff}
+.seg button:not(.on):hover{color:var(--acc);background:#fff}
+.tg{border:1px solid var(--line2);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;background:#fff;cursor:pointer;color:var(--muted);transition:all .15s}
+.tg.on{background:color-mix(in srgb,var(--acc) 12%,#fff);border-color:var(--acc);color:color-mix(in srgb,var(--acc) 80%,#000)}
+.tg:hover{border-color:var(--acc)}
+.sbtn{border:0;border-radius:10px;padding:7px 14px;font-weight:700;font-size:13.5px;cursor:pointer;background:var(--acc);color:#fff;box-shadow:0 6px 16px -8px var(--acc)}
+.sbtn.ghost{background:#fff;color:var(--acc);border:1.5px solid var(--acc);box-shadow:none}
+.sbtn:disabled{opacity:.45;cursor:default}
+.chk{display:inline-flex;gap:6px;align-items:center;font-size:13.5px;color:#334155;cursor:pointer;font-weight:600}
+.chk input{accent-color:var(--acc);width:16px;height:16px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:0 10px 30px -22px rgba(15,23,42,.35)}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart text{font-family:var(--sans)}
+.out{font-size:14.5px;color:#334155;line-height:1.45;background:color-mix(in srgb,var(--acc) 6%,#fff);border:1px solid color-mix(in srgb,var(--acc) 22%,#fff);border-radius:12px;padding:9px 12px;min-height:42px}
+.out b{color:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:#334155;font-weight:600;margin:4px 0 6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.legend span.lg{cursor:pointer;padding:3px 8px;border-radius:999px;border:1px solid var(--line)}
+.legend span.lg.off{opacity:.35}
+.steps{margin:0;padding:0 0 0 0;list-style:none;counter-reset:st}
+.steps li{counter-increment:st;position:relative;padding:5px 0 5px 32px;font-size:14px;line-height:1.4;color:#334155}
+.steps li::before{content:counter(st);position:absolute;left:0;top:5px;width:22px;height:22px;border-radius:7px;background:var(--xl);color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.steps li b{color:var(--ink)}
+.xlsteps{border:1px solid #bbf7d0;background:#f0fdf4;border-radius:14px;padding:10px 14px}
+.xlsteps h3{font-size:14px;color:#166534;margin-bottom:4px;display:flex;align-items:center;gap:6px}
+.xlsteps h3::before{content:"X";display:inline-flex;width:20px;height:20px;border-radius:5px;background:#107c41;color:#fff;font-size:12px;align-items:center;justify-content:center;font-weight:800}
+.mini-def{display:grid;gap:8px}
+.mini-def>div{border-left:4px solid var(--acc);background:#f8fafc;border-radius:0 10px 10px 0;padding:8px 12px;font-size:14.5px;line-height:1.45;color:#334155}
+.mini-def>div b{color:var(--ink)}
+#tip{position:fixed;z-index:60;pointer-events:none;background:#0f172a;color:#f8fafc;font-size:13px;line-height:1.4;padding:8px 10px;border-radius:10px;box-shadow:0 12px 30px -10px rgba(0,0,0,.5);display:none;max-width:280px}
+#tip b{color:#fff}#tip .k{color:#94a3b8}
+/* outcomes */
+.lo-wrap{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.lo-col h3{display:flex;align-items:center;gap:10px;font-size:17px}
+.lo-col h3 .tag{font-size:12px;font-weight:800;color:#fff;border-radius:8px;padding:3px 8px}
+.lo{display:flex;gap:12px;align-items:flex-start;padding:9px 12px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:#fff;transition:transform .15s}
+.lo:hover{transform:translateX(4px)}
+.lo code{flex:none;font-weight:800;font-size:12.5px;padding:3px 7px;border-radius:7px;color:#fff}
+.lo span{font-size:14.5px;line-height:1.4;color:#334155}
+/* roadmap */
+.road{display:grid;gap:18px;margin-top:6px}
+.road .rw{border:1px solid var(--line);border-radius:18px;padding:14px 16px;background:#fff}
+.road .rw h3{display:flex;align-items:center;gap:10px}
+.road .rw h3 small{font-weight:600;color:var(--soft);font-size:13px}
+.blocks{display:flex;gap:6px;margin-top:8px}
+.blk{border-radius:12px;padding:10px 10px;color:#fff;cursor:pointer;min-width:0;transition:transform .15s,filter .15s;display:flex;flex-direction:column;gap:2px}
+.blk:hover{transform:translateY(-3px);filter:brightness(1.07)}
+.blk .t{font-family:var(--mono);font-size:11.5px;opacity:.9}
+.blk .h{font-size:14px;font-weight:800;line-height:1.2}
+.blk .d{font-size:12px;opacity:.95;line-height:1.3}
+/* sevens */
+.sevens{display:grid;grid-template-columns:repeat(10,1fr);gap:2px 6px;font-family:var(--mono);font-size:19px;font-weight:600;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 16px;user-select:none}
+.sevens span{text-align:center;line-height:1.25;color:#334155;transition:all .2s}
+.sevens.color span.s{color:#ea580c;font-weight:800}
+.sevens.size span.s{font-size:28px;font-weight:800;color:#0f172a;line-height:.9}
+.sevens.reveal span.s{background:#fde68a;border-radius:6px;box-shadow:0 0 0 2px #d97706}
+.sevens.hide{filter:blur(7px)}
+.stopw{font-family:var(--mono);font-size:42px;font-weight:800;color:var(--acc);font-variant-numeric:tabular-nums}
+.restab{width:100%;border-collapse:collapse;font-size:14.5px}
+.restab td{padding:6px 8px;border-bottom:1px solid var(--line)}
+.restab td:last-child{text-align:right;font-family:var(--mono);font-weight:700}
+/* spot it */
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.shake{animation:shake .25s 2}
+/* tables */
+table.dt{border-collapse:collapse;font-size:14px;width:100%;font-variant-numeric:tabular-nums}
+table.dt th,table.dt td{padding:6px 9px}
+table.dt td.n,table.dt th.n{text-align:right}
+table.dt .lbl{text-align:left}
+table.dt.hi thead th{font-size:12px;color:var(--soft);font-weight:700;border-bottom:1.5px solid #334155}
+table.dt.hi tbody tr:last-child td{border-bottom:1px solid var(--line)}
+table.dt.lo{border:3px double #111}
+table.dt.lo th,table.dt.lo td{border:2px solid #111;background:#fef9c3;font-weight:700;font-family:Georgia,serif}
+table.dt.lo thead th{background:#1d4ed8;color:#fff}
+table.dt.lo tbody tr:nth-child(even) td{background:#bbf7d0}
+.tdes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tdes .opt{border:2px solid var(--line);border-radius:14px;padding:10px;cursor:pointer;background:#fff;transition:all .15s;position:relative}
+.tdes .opt:hover{border-color:var(--acc)}
+.tdes .opt.pick{border-color:var(--rose);background:#fff1f2}
+.tdes .opt.best{border-color:var(--green);background:#f0fdf4}
+.tdes .opt .L{display:block;font-weight:800;color:var(--soft);font-size:12.5px;margin-bottom:4px}
+.tdes table{border-collapse:collapse;font-size:11px;width:100%;font-variant-numeric:tabular-nums}
+.tdes td,.tdes th{padding:3px 4px;white-space:nowrap;text-align:right}
+.tdes td:first-child,.tdes th:first-child{text-align:left}
+.dA td,.dA th{border:2px solid #0f172a}.dA table{border:3px solid #0f172a}
+.dB td,.dB th{border:1px solid #94a3b8}.dB thead th{background:#e2e8f0}.dB table{border:2px solid #475569}
+.dC td,.dC th{border-left:2px solid #334155;border-right:2px solid #334155}.dC thead th{border-bottom:2px solid #334155}
+.dD thead tr:first-child th.m{border-bottom:1px solid #94a3b8}.dD thead tr:last-child th{border-bottom:1.5px solid #334155}.dD td.tot,.dD th.tot{border-left:1px solid #94a3b8}.dD tr.pr td{border-top:1px solid #94a3b8}
+.xt{border-collapse:separate;border-spacing:3px;width:100%;font-variant-numeric:tabular-nums}
+.xt th{font-size:12.5px;color:var(--soft);font-weight:800;padding:6px 8px;text-align:right}
+.xt th.rl{text-align:left}
+.xt td{padding:9px 10px;text-align:right;font-family:var(--mono);font-size:16px;font-weight:700;border-radius:8px;cursor:pointer;transition:outline .1s}
+.xt td.rl{text-align:left;font-family:var(--sans);font-size:14.5px;color:var(--ink);cursor:default;background:#f8fafc}
+.xt td.tot{background:#f1f5f9;color:#334155}
+.xt td.sel{outline:3px solid #d97706}
+.xt td.na{color:#94a3b8}
+/* pivot builder */
+.pv{display:grid;grid-template-columns:1fr 250px;gap:14px}
+.pvpane{border:1px solid var(--line2);border-radius:12px;background:#fff;padding:10px 12px;font-size:13px}
+.pvpane h4{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:#166534}
+.pvpane .fld{display:flex;align-items:center;gap:6px;padding:3px 0;color:#334155;font-weight:600}
+.pvpane .fld i{width:14px;height:14px;border:1.5px solid #94a3b8;border-radius:3px;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:10px;color:#fff}
+.pvpane .fld i.on{background:#107c41;border-color:#107c41}
+.pvpane label{display:block;font-size:11px;font-weight:800;color:var(--soft);text-transform:uppercase;letter-spacing:.06em;margin:8px 0 3px}
+.pvpane select{width:100%;font:600 13px var(--sans);padding:6px 8px;border-radius:8px;border:1px solid var(--line2);background:#f8fafc}
+.pvt{border-collapse:collapse;font-size:14px;width:100%;font-variant-numeric:tabular-nums}
+.pvt th,.pvt td{padding:6px 9px;border-bottom:1px solid #e2e8f0;text-align:right;white-space:nowrap}
+.pvt th{background:#e8f5ee;color:#14532d;font-size:12.5px}
+.pvt td:first-child,.pvt th:first-child{text-align:left}
+.pvt tr.gt td{font-weight:800;border-top:1.5px solid #14532d}
+.pvt td.gt{font-weight:800}
+/* chooser */
+.choose{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.chc{border:1px solid var(--line);border-radius:14px;padding:11px 12px;background:#fff;display:flex;flex-direction:column;gap:8px}
+.chc.ok{border-color:var(--green);background:#f0fdf4}.chc.no{border-color:var(--rose);background:#fff1f2}
+.chc .q{font-size:16px;font-weight:700;line-height:1.35;color:var(--ink)}
+.chc .opts{display:flex;flex-wrap:wrap;gap:5px}
+.chc .opts button{border:1px solid var(--line2);background:#f8fafc;border-radius:8px;padding:6px 10px;font:600 13.5px var(--sans);cursor:pointer;color:#334155}
+.chc .opts button:hover:not(:disabled){border-color:var(--acc);color:var(--acc)}
+.chc .opts button.r{background:var(--green);color:#fff;border-color:var(--green)}
+.chc .opts button.w{background:var(--rose);color:#fff;border-color:var(--rose)}
+.chc .why{font-size:12.5px;color:#334155;line-height:1.4;display:none}
+.chc.ok .why,.chc.no .why{display:block}
+/* lens */
+.lens{font-size:12px}
+.lens .hd{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:4px}
+.lens .hd button{border:1px solid var(--line2);background:#f8fafc;border-radius:8px;padding:5px 6px;font:700 12px var(--sans);color:#334155;cursor:pointer;text-align:left}
+.lens .hd button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.lens .rows{position:relative}
+.lens .r{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;height:6.6px;align-items:stretch;transition:transform .5s ease;position:absolute;left:0;right:0}
+.lens .r .nm{font-size:0;overflow:hidden}
+.lens .r .b{background:#f1f5f9;position:relative}
+.lens .r .b i{position:absolute;left:0;top:.6px;bottom:.6px;background:var(--acc);border-radius:0 2px 2px 0}
+.lens .r:hover .b i,.lens .r.hl .b i{background:#d97706}
+.lens .r:hover .nm,.lens .r.hl .nm{font-size:0}
+/* heat */
+.heat{border-collapse:separate;border-spacing:2px;font-variant-numeric:tabular-nums;width:100%}
+.heat th{font-size:11px;color:var(--soft);font-weight:800;padding:2px 3px}
+.heat td{font-family:var(--mono);font-size:11.5px;font-weight:600;text-align:center;padding:2px 2px;border-radius:4px;transition:background .3s,color .3s}
+.heat td.cty{font-family:var(--sans);text-align:left;font-weight:700;color:var(--ink);white-space:nowrap;padding-right:6px;cursor:pointer}
+.heat tr.hl td.cty{color:var(--acc)}
+.heat tr.hl td{outline:1.5px solid #0f172a}
+.heat td.sp{padding:0 4px;width:92px}
+/* tiles */
+.tiles{display:grid;grid-template-columns:repeat(11,1fr);gap:4px}
+.tiles div{aspect-ratio:1.25;border-radius:7px;display:flex;align-items:center;justify-content:center;font:800 12.5px var(--sans);cursor:default;transition:opacity .2s,transform .15s}
+.tiles div.st:hover{transform:scale(1.12)}
+.tiles div.dim{opacity:.15}
+.tiles div.e{background:transparent}
+.ramp{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.ramp span{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:#334155;padding:4px 8px;border-radius:999px;border:1px solid var(--line);cursor:pointer;background:#fff}
+.ramp span i{width:14px;height:14px;border-radius:4px;display:inline-block}
+.ramp span.on{border-color:#0f172a;box-shadow:0 0 0 1px #0f172a}
+/* dashboard */
+.dash{border:1px solid #cbd5e1;border-radius:16px;background:#f8fafc;padding:10px}
+.dash .top{display:flex;align-items:center;gap:12px;margin-bottom:8px;flex-wrap:wrap}
+.dash .top b{font-size:15px}
+.dash .grid5{display:grid;grid-template-columns:1.15fr 1fr 1fr;grid-template-rows:auto auto;gap:8px}
+.dash .p{background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px 8px}
+.dash .p h5{margin:0 0 2px;font-size:11.5px;color:#334155;letter-spacing:.02em}
+.prin{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:10px}
+.prin div{border-radius:12px;padding:8px 10px;color:#fff;font-size:12.5px;line-height:1.35;font-weight:600}
+.prin div b{display:block;font-size:13.5px}
+.note{font-size:11.5px;color:var(--soft);line-height:1.35;margin-top:6px}
+.kpis{display:flex;gap:8px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:4px 10px;font-size:11px;color:var(--soft);font-weight:700}
+.kpi b{display:block;font-size:17px;color:var(--ink);font-family:var(--mono)}
+/* mobile extras */
+body.mobile .lo-wrap,body.mobile .pv,body.mobile .tdes,body.mobile .choose,body.mobile .prin{grid-template-columns:minmax(0,1fr)!important}
+body.mobile .blocks{flex-wrap:wrap}
+body.mobile .blk{flex:1 1 45%!important}
+body.mobile .vizfloat{display:none}
+body.mobile .dash .grid5{grid-template-columns:minmax(0,1fr)!important}
+body.mobile .dash .grid5>*{grid-column:auto!important;grid-row:auto!important}
+body.mobile .sevens{font-size:15px;padding:8px}
+body.mobile .sevens.size span.s{font-size:21px}
+body.mobile .heatwrap,body.mobile .lenswrap{overflow-x:auto}
+body.mobile .heat{min-width:640px}
+body.mobile .lens{min-width:520px}
+body.mobile .tiles div{font-size:9px;border-radius:4px}
+body.mobile .xt td{font-size:13px;padding:6px}
+body.mobile .pvt{font-size:12px}
+body.mobile .pvwrap{overflow-x:auto}
+
+#spMatrix svg{max-height:400px}
+.dash .chart svg{max-height:126px}
+.prin div{padding:6px 10px}
+#pieBar.hidden{filter:blur(7px);opacity:.55}
+.title-slide.d4{background:linear-gradient(135deg,#0c1a4b 0%,#1d4ed8 45%,#0891b2 75%,#14b8a6 100%)!important}
+.title-slide.d4 .kicker{color:#dbeafe}.title-slide.d4 .kicker::before{background:#dbeafe}
+.title-slide.d4 h1 span{color:#a5f3fc}.title-slide.d4 p,.title-slide.d4 .title-meta{color:#e0f2fe}
+.choose#classify{grid-template-columns:repeat(4,1fr)}
+#classify .chc .q{font-size:14.5px}
+table.obs{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+table.obs th,table.obs td{padding:7px 9px;border:1px solid #e2e8f0}
+table.obs th{background:#f1f5f9;cursor:pointer;font-size:12.5px;text-align:left}
+table.obs th:hover{background:#ccfbf1}
+table.obs td.n{text-align:right}
+table.obs tbody tr{cursor:pointer}
+table.obs tbody tr:hover td{background:#f0fdfa}
+table.obs th.hl{background:#0d9488;color:#fff}
+table.obs td.hlc{background:#ccfbf1;font-weight:700}
+table.obs tr.hl td{background:#fef3c7;font-weight:700}
+.selx{font:600 13.5px var(--sans);padding:6px 10px;border-radius:10px;border:1px solid var(--line2);background:#fff}
+table.xlt{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+table.xlt th,table.xlt td{border:1px solid #e5e7eb;padding:4px 8px;white-space:nowrap}
+table.xlt thead th{background:#f1f5f9;position:sticky;top:0;cursor:pointer;font-size:12px;z-index:1}
+table.xlt thead th.sorted{background:#dcfce7;color:#14532d}
+table.xlt th.rh{background:#f1f5f9;color:#94a3b8;font-weight:600;width:28px;cursor:default}
+table.xlt td.n{text-align:right}
+table.xlt td.neg{background:#ffc7ce;color:#9c0006;font-weight:700}
+.chips50{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.chips50 span{font-size:11.5px;font-weight:700;text-align:center;padding:4px 2px;border-radius:7px;background:#f1f5f9;color:#334155;border:1.5px solid transparent;transition:all .15s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chips50 span.done{background:color-mix(in srgb,var(--c) 16%,#fff);border-color:var(--c)}
+.chips50 span.now{transform:scale(1.15);background:var(--c);color:#fff}
+.chips50 span.mode{background:#fef3c7;border-color:#d97706;color:#78350f}
+#moChips span{font-size:14px;padding:8px 4px;font-family:var(--mono)}
+i.sw{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:7px;vertical-align:-1px}
+#cuT tr.hlrow td{background:#e0e7ff;font-weight:800}
+body.mobile .choose#classify{grid-template-columns:minmax(0,1fr)!important}
+body.mobile .chips50{grid-template-columns:repeat(3,1fr)}
+body.mobile #tvTable,body.mobile #obsTable{overflow-x:auto}
+.title-slide.d5{background:linear-gradient(135deg,#2e1065 0%,#6d28d9 40%,#c026d3 72%,#f97316 100%)!important}
+.title-slide.d5 .kicker{color:#f5d0fe}.title-slide.d5 .kicker::before{background:#f5d0fe}
+.title-slide.d5 h1 span{color:#fde68a}.title-slide.d5 p,.title-slide.d5 .title-meta{color:#fae8ff}
+.die{font-size:34px;margin-left:auto;line-height:1}
+.monob{font-family:var(--mono);min-width:52px;font-size:13.5px}
+.workers{display:grid;grid-template-columns:repeat(10,1fr);gap:6px}
+.workers span{aspect-ratio:1;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:22px;transition:background .25s,opacity .25s}
+#rvGame,#dsGame{grid-template-columns:repeat(4,1fr)}
+#dsGame{grid-template-columns:repeat(3,1fr)}
+#mxGame .chc .q{font-size:14px}
+.numin{width:70px;font:700 14px var(--mono);padding:4px 6px;border:1px solid var(--line2);border-radius:8px}
+body.mobile #rvGame,body.mobile #dsGame{grid-template-columns:minmax(0,1fr)!important}
+body.mobile .workers span{font-size:15px}
+
+.chk input.numin{width:72px;height:auto}
+
+/* syllabus alignment additions */
+[data-acc=slate]{--acc:#64748b}
+.mbin{width:58px;padding:4px 6px;border:1px solid var(--line);border-radius:8px;font:inherit;font-weight:700}
+.tbref{font-weight:600;opacity:.65;font-size:.85em;text-transform:none;letter-spacing:0}
+.qp{border:1.5px dashed var(--acc);background:color-mix(in srgb,var(--acc) 6%,#fff);border-radius:12px;padding:8px 12px;font-size:13.5px;line-height:1.45;color:#334155;margin-top:8px}
+.qp b.h{display:inline-block;background:var(--acc);color:#fff;border-radius:999px;padding:1px 9px;font-size:11.5px;margin-right:6px;letter-spacing:.02em}
+.enr{display:inline-block;background:#64748b;color:#fff;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800;vertical-align:middle;margin-left:8px}
+.shapes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:6px}
+.shape{border:1px solid var(--line);border-radius:14px;background:#fff;padding:12px 14px;border-top:5px solid var(--c)}
+.shape h3{margin:0 0 4px;color:var(--c)}
+.shape .sv{height:118px}
+.shape .sv svg{width:100%;height:118px;display:block}
+.shape p{font-size:13.5px;margin:6px 0;color:#334155;line-height:1.45}
+.shape code{font-size:12.5px}
+.bag{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;min-height:34px}
+.bag i{width:26px;height:26px;border-radius:50%;display:inline-block;box-shadow:inset -3px -4px 0 rgba(0,0,0,.15)}
+.bag i.gone{opacity:.18;outline:2px dashed #0f172a}
+.frac{font-family:var(--mono);font-size:18px;font-weight:800;color:var(--ink)}
+.sylmap{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
+.sylmap>div{border-radius:12px;padding:10px 12px;color:#fff;font-size:13px;line-height:1.4}
+.sylmap>div b{display:block;font-size:15px;margin-bottom:2px}
+.pat{width:100%;border-collapse:collapse;font-size:13.5px}
+.pat th{background:#0f172a;color:#fff;text-align:left;padding:6px 10px}
+.pat td{border-bottom:1px solid var(--line);padding:6px 10px;vertical-align:top}
+.pat td:first-child{font-weight:800;white-space:nowrap}
+.pat code{font-size:12.5px}
+body.mobile .shapes,body.mobile .sylmap{grid-template-columns:1fr}
+
+/* ================= Chapter 6 additions ================= */
+.poll{display:grid;gap:8px}
+.poll button{text-align:left;border:2px solid var(--line);background:#fff;border-radius:12px;padding:11px 14px;font:600 15.5px var(--sans);color:var(--ink);cursor:pointer;transition:all .15s}
+.poll button:hover{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 6%,#fff)}
+.poll button:active{transform:scale(.98)}
+.flow{display:flex;align-items:stretch;gap:8px}
+.fbox{flex:1;border-radius:14px;padding:12px 14px;background:#fff;border:2px solid color-mix(in srgb,var(--acc) 30%,#fff);cursor:pointer;transition:all .15s;display:flex;flex-direction:column;gap:3px}
+.fbox:hover,.fbox.on{background:color-mix(in srgb,var(--acc) 10%,#fff);border-color:var(--acc);transform:translateY(-3px)}
+.fbox b{font-size:15px;color:var(--acc);text-transform:uppercase;letter-spacing:.05em}
+.fbox span{font-size:14px;color:#334155;line-height:1.35}
+.fbox i{font-style:normal;font-family:var(--mono);font-weight:700;font-size:17px;color:var(--ink);margin-top:auto}
+.farr{display:flex;align-items:center;font-size:26px;font-weight:800;color:var(--acc)}
+.flip{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.flip.one{grid-template-columns:1fr}
+.fc2{border-radius:14px;padding:14px 16px;border:2px dashed color-mix(in srgb,var(--acc) 45%,#fff);background:#fff;cursor:pointer;min-height:92px;transition:all .2s}
+.fc2 b{display:block;font-size:16px;color:var(--ink);margin-bottom:4px}
+.fc2 span{display:block;font-size:14.5px;color:#334155;line-height:1.45;filter:blur(6px);opacity:.5;transition:all .25s;user-select:none}
+.fc2::after{content:"tap to reveal";font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
+.fc2.on{border-style:solid;border-color:var(--acc);background:color-mix(in srgb,var(--acc) 7%,#fff)}
+.fc2.on span{filter:none;opacity:1}
+.fc2.on::after{content:""}
+.fc2.warnc{--acc:var(--rose)}
+.hyp{display:grid;gap:10px;margin-top:4px}
+.hrow{display:flex;align-items:center;gap:10px;font-size:26px;font-weight:800;font-family:var(--mono);background:#0f172a;color:#e2e8f0;padding:12px 16px;border-radius:14px}
+.hrow .hl{color:#fff;border-radius:10px;padding:4px 12px;font-size:22px}
+.hrow select{font:700 24px var(--mono);border-radius:10px;border:0;padding:4px 8px;background:#1e293b;color:#fcd34d;cursor:pointer}
+.hrow .hv{color:#86efac}
+.stepper{display:flex;gap:8px}
+.stepper button{flex:1;border:2px solid var(--line);background:#fff;border-radius:14px;padding:12px;font:800 17px var(--sans);color:var(--muted);cursor:pointer;display:flex;align-items:center;gap:10px;justify-content:center;transition:all .15s}
+.stepper button i{font-style:normal;width:30px;height:30px;border-radius:9px;background:#e2e8f0;color:var(--muted);display:inline-flex;align-items:center;justify-content:center}
+.stepper button.on{border-color:var(--acc);color:var(--acc);background:color-mix(in srgb,var(--acc) 7%,#fff)}
+.stepper button.on i{background:var(--acc);color:#fff}
+.stepper button.done i{background:var(--green);color:#fff}
+#stepBody h3{font-size:22px;color:var(--acc)}
+#stepBody li{font-size:16.5px}
+.sl{display:grid;grid-template-columns:150px 1fr 64px;align-items:center;gap:10px;margin:4px 0}
+.sl label{font-size:13px;font-weight:700;color:#334155}
+.sl input[type=range]{width:100%;accent-color:var(--acc)}
+.sl b{font-family:var(--mono);font-size:15px;color:var(--acc);text-align:right}
+.sl.inl{grid-template-columns:auto 1fr 58px;flex:1;min-width:170px;margin:0}
+input[type=range]{accent-color:var(--acc)}
+table.calc{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:8px}
+table.calc td{padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+table.calc td:first-child{font-weight:700;color:#334155;white-space:nowrap}
+table.calc td:nth-child(2){font-family:var(--mono);color:#1e3a8a;font-size:12px}
+table.calc td:last-child{font-family:var(--mono);font-weight:800;text-align:right;color:var(--ink);white-space:nowrap}
+table.calc tr.dec td{font-size:15px;border-bottom:0}
+.verdict{display:inline-block;border-radius:999px;padding:3px 12px;font-weight:800;font-size:14px}
+.verdict.rej{background:#dcfce7;color:#166534}.verdict.fail{background:#fee2e2;color:#991b1b}.verdict.mid{background:#fef3c7;color:#92400e}
+.big-dec{display:flex;align-items:center;justify-content:space-between;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;border-radius:16px;padding:16px 20px}
+.big-dec span{font-family:var(--mono);font-size:20px;font-weight:700}
+.big-dec b{font-size:28px;background:#fff;color:#4f46e5;border-radius:12px;padding:4px 14px}
+table.emat{width:100%;border-collapse:separate;border-spacing:6px}
+table.emat th{font-size:13.5px;color:#fff;background:#334155;border-radius:10px;padding:10px;line-height:1.35}
+table.emat th:first-child{background:none}
+table.emat tr th:first-child{background:#f1f5f9;color:var(--ink);text-align:left}
+table.emat tr:first-child th:first-child{background:none}
+table.emat td{border-radius:12px;padding:16px 12px;text-align:center;font-size:15px;line-height:1.4;height:110px;cursor:pointer;transition:transform .15s}
+table.emat td:hover{transform:scale(1.02)}
+table.emat td.bad{background:#fee2e2;color:#991b1b;border:2px solid #fca5a5}
+table.emat td.good{background:#dcfce7;color:#166534;border:2px solid #86efac}
+table.emat td.sel{box-shadow:0 0 0 4px var(--acc)}
+.sq{display:grid;grid-template-columns:repeat(20,1fr);gap:4px;margin:8px 0 4px}
+.sq i{aspect-ratio:1;border-radius:4px;background:#f1f5f9;border:1px solid var(--line);transition:background .2s}
+.sq i.ok{background:#22c55e;border-color:#16a34a}
+.sq i.e1{background:#e11d48;border-color:#be123c}
+.sq i.e2{background:#f59e0b;border-color:#d97706}
+.sq i.new{animation:pop .35s}
+@keyframes pop{0%{transform:scale(.2)}70%{transform:scale(1.2)}100%{transform:scale(1)}}
+.svu{display:grid;gap:10px}
+.svu>div{border-radius:14px;padding:12px 14px;background:#fff;border:1px solid var(--line);border-left:5px solid var(--acc)}
+.svu b{font-size:12.5px;letter-spacing:.08em;color:var(--acc)}
+.svu span{display:block;font-size:14px;color:var(--muted)}
+.svu i{display:block;font-style:normal;font-weight:800;font-size:17px;color:var(--ink);margin-top:3px}
+.cases{display:grid;gap:7px}
+.case{border:2px solid var(--line);border-radius:12px;padding:8px 11px;background:#fff;cursor:pointer;font-size:13.5px;line-height:1.35;color:#334155;transition:all .15s}
+.case b{display:block;font-size:14.5px;color:var(--ink)}
+.case:hover{border-color:var(--acc)}
+.case.pick{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 9%,#fff);box-shadow:0 8px 20px -12px var(--acc)}
+.case.placed{opacity:.35;pointer-events:none}
+table.dmat{width:100%;border-collapse:separate;border-spacing:6px}
+table.dmat th{font-size:13.5px;color:#fff;background:#334155;border-radius:10px;padding:9px}
+table.dmat tr:first-child th:first-child{background:none}
+table.dmat tr th:first-child{background:#f1f5f9;color:var(--ink);width:120px}
+table.dmat td{border-radius:12px;padding:10px;background:#f8fafc;border:2px dashed var(--line2);vertical-align:top;height:150px;cursor:pointer;transition:all .15s}
+table.dmat td:hover{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 5%,#fff)}
+table.dmat td b{display:block;font-size:14.5px}
+table.dmat td span{display:block;font-size:12.5px;color:var(--muted)}
+.drop{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.drop em{font-style:normal;font-size:12px;font-weight:800;border-radius:999px;padding:3px 9px;color:#fff}
+.drop em.ok{background:var(--green)}.drop em.no{background:var(--rose)}
+table.xlf{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px;border:1px solid var(--line2);border-radius:12px;overflow:hidden}
+table.xlf td{padding:8px 10px;border-bottom:1px solid var(--line)}
+table.xlf td:first-child{font-weight:700;color:#334155;white-space:nowrap}
+table.xlf td.f{font-family:var(--mono);font-size:12.5px;color:#107c41;background:#f0fdf4}
+table.xlf td.v{font-family:var(--mono);font-weight:800;text-align:right;font-size:16px;white-space:nowrap}
+table.grid td.ed{cursor:text;color:#1d4ed8;font-weight:700}
+table.grid td.ed:focus{outline:2px solid #107c41;background:#f0fdf4}
+table.tryt{width:100%;border-collapse:collapse;font-size:15px}
+table.tryt td{padding:6px 8px;border-bottom:1px solid var(--line)}
+table.tryt td:first-child{font-weight:700;color:#334155;width:42%}
+table.tryt input,table.tryt select{width:100%;font:600 15px var(--mono);padding:7px 9px;border-radius:9px;border:1.5px solid var(--line2);background:#fffbeb}
+table.tryt select{font-family:var(--sans)}
+table.tryt td.ck{width:44px;text-align:center;font-size:20px}
+.ans{display:grid;gap:8px;margin:6px 0 10px}
+.ans>div{display:grid;grid-template-columns:190px 1fr;gap:12px;align-items:center;border-radius:12px;padding:10px 14px;background:#fff;border:1px solid var(--line);opacity:.12;filter:blur(3px);transition:all .35s}
+.ans>div.on{opacity:1;filter:none;border-left:5px solid var(--acc)}
+.ans b{color:var(--acc);font-size:15px}
+.ans span{font-size:15.5px;color:#334155;line-height:1.45}
+.sb{font-size:18px;line-height:2.1;color:#334155}
+.sb select{font:700 15.5px var(--sans);border-radius:9px;border:1.5px solid var(--acc);padding:3px 6px;background:color-mix(in srgb,var(--acc) 7%,#fff);color:var(--ink);max-width:100%}
+body.mobile .flow{flex-direction:column}
+body.mobile .farr{transform:rotate(90deg);justify-content:center}
+body.mobile .flip{grid-template-columns:1fr}
+body.mobile .stepper{flex-wrap:wrap}
+body.mobile .stepper button{flex:1 1 40%}
+body.mobile .sl{grid-template-columns:1fr 56px}
+body.mobile .sl label{grid-column:1/-1}
+body.mobile .hrow{font-size:18px;flex-wrap:wrap}
+body.mobile .hrow select{font-size:18px}
+body.mobile .ans>div{grid-template-columns:1fr}
+body.mobile .sq{grid-template-columns:repeat(10,1fr)}
+body.mobile table.emat td,body.mobile table.dmat td{height:auto;font-size:13px}
+body.mobile .big-dec{flex-direction:column;gap:8px}
+body.mobile table.calc td:nth-child(2),body.mobile table.xlf td.f{font-size:10px;word-break:break-all;white-space:normal}
+body.mobile table.calc td:last-child{font-size:12px}
+body.mobile table.xlf td.v{font-size:13px}
+
+/* ================= Chapter 7 additions ================= */
+table.dt.rows tbody tr{cursor:pointer;transition:background .15s}
+table.dt.rows tbody tr:hover{background:#f8fafc}
+table.dt.rows tbody tr.sel{background:color-mix(in srgb,var(--acc) 12%,#fff)}
+table.dt tbody td{border-bottom:1px solid #f1f5f9}
+table.dt td.pos{color:#c2410c;font-weight:700}table.dt td.neg{color:#1d4ed8;font-weight:700}
+table.dt tr.tot td{border-top:2px solid #334155;font-weight:800;color:var(--ink);background:#f8fafc}
+table.dt td.hl,table.dt th.hl{background:color-mix(in srgb,var(--acc) 14%,#fff)}
+table.dt .dim{opacity:.18;transition:opacity .3s}
+.xo{font-family:Calibri,'Segoe UI',Arial,sans-serif;font-size:13px;background:#fff;border:1px solid #c7ccd3;border-radius:10px;padding:8px 10px;box-shadow:0 10px 30px -22px rgba(15,23,42,.35);font-variant-numeric:tabular-nums}
+.xo h5{margin:6px 0 2px;font-size:13px;font-style:italic;font-weight:700;color:#111}
+.xo table{border-collapse:collapse;width:100%}
+.xo td{padding:2px 7px;border-bottom:1px solid #eef0f3;text-align:right;white-space:nowrap}
+.xo td:first-child{text-align:left}
+.xo tr.h td{border-bottom:1.5px solid #111;border-top:1.5px solid #111;font-style:italic;text-align:center}
+.xo tr.h td:first-child{text-align:left}
+.xo td.k{cursor:pointer;background:#ecfdf5;border-radius:4px;box-shadow:inset 0 0 0 1px #86efac;color:#14532d;font-weight:700}
+.xo td.k:hover{background:#bbf7d0}
+.xo td.k.on{background:#107c41;color:#fff}
+.xo td.e{cursor:pointer;background:#fffbeb;box-shadow:inset 0 0 0 1px #fde68a;color:#78350f}
+.xo td.e.on{background:#d97706;color:#fff}
+.xo .grid2{display:grid;grid-template-columns:.85fr 1.6fr;gap:12px}
+.rpg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rpg>div{border:2px solid var(--line);border-radius:12px;padding:6px 8px 4px;background:#fff;cursor:pointer;transition:all .15s}
+.rpg>div:hover{border-color:var(--acc);transform:translateY(-2px)}
+.rpg>div b{font-size:12px;color:var(--soft);letter-spacing:.06em}
+.rpg>div.ok{border-color:var(--green);background:#f0fdf4}.rpg>div.no{border-color:var(--rose);background:#fff1f2}
+.vbars{display:grid;gap:6px}
+.dt .bar{height:8px;border-radius:4px;background:var(--acc);display:inline-block;vertical-align:middle}
+body.mobile .rpg{grid-template-columns:1fr 1fr}
+body.mobile .xo{overflow-x:auto}
+body.mobile .xo .grid2{grid-template-columns:1fr}
+body.mobile .cols[style*="1fr 1fr 1fr"]{grid-template-columns:1fr!important}
+body.mobile table.dt{font-size:12px}
+body.mobile table.dt th,body.mobile table.dt td{padding:4px 5px}
+.flip.one .fc2{min-height:0;padding:10px 14px}
+.flip.one{gap:8px}
+.xo{font-size:15px}
+body.mobile .xo{font-size:11px}
+body.mobile .xo td{padding:2px 4px}
+.flip.one .fc2:not(.on) span{max-height:20px;overflow:hidden}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<filter id="deut" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="0.367 0.861 -0.228 0 0  0.280 0.673 0.047 0 0  -0.012 0.043 0.969 0 0  0 0 0 1 0"/></filter>
+<marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#7c3aed"/></marker>
+</defs></svg>
+<div id="progress"></div>
+<div id="viewport"><div id="deck">
+<!-- 1 TITLE -->
+<section class="slide title-slide viz" data-title="Linear Regression" data-acc="indigo">
+  <div class="kicker">BPMNK2033 · Chapter 7</div>
+  <h1>Linear <span>Regression</span>: from scatter to a model you can use</h1>
+  <p>How long will a delivery route take? We fit a line, judge how well it fits, then add more drivers of the outcome. Every number is computed live from the <b>Butler Trucking</b> data.</p>
+  <div class="vizfloat" id="titleViz7"></div>
+  <div class="title-meta">
+    <div><b>Business Intelligence &amp; Data Analytics</b>School of Business Management, UUM</div>
+    <div><b>Dr. Khairol Anuar Ishak</b>Session A261 · Sep Sem 2026/2027</div>
+    <div><b>Navigate</b><kbd>→</kbd> <kbd>Space</kbd> next · <kbd>M</kbd> menu · <kbd>F</kbd> full screen</div>
+  </div>
+</section>
+
+<!-- 2 ROADMAP -->
+<section class="slide" data-title="Roadmap: two lectures" data-acc="indigo">
+  <div class="kicker">Roadmap</div>
+  <h2>Chapter 7 in two lectures: one driver first, then many</h2>
+  <p class="lead" style="margin-bottom:6px">Syllabus 7.0 Linear Regression · simple &amp; multiple regression · least squares · model fit. One company, <b>Butler Trucking</b>. Click a block to jump there.</p>
+  <div class="road">
+    <div class="rw"><h3><span class="pill" style="--acc:var(--indigo)">Part A</span> Lecture 1: simple regression, least squares, fit <small>· 70 min · slides 4–15</small></h3>
+      <div class="blocks">
+        <div class="blk" data-go="4" style="flex:6;background:linear-gradient(160deg,#2563eb,#3b82f6)"><span class="t">00–06</span><span class="h">Warm-up</span><span class="d">Guess the route time</span></div>
+        <div class="blk" data-go="5" style="flex:10;background:linear-gradient(160deg,#0891b2,#06b6d4)"><span class="t">06–16</span><span class="h">y, x &amp; the scatter</span><span class="d">Dependent vs independent</span></div>
+        <div class="blk" data-go="7" style="flex:18;background:linear-gradient(160deg,#ea580c,#f97316)"><span class="t">16–34</span><span class="h">Least squares</span><span class="d">Draw your own line · b₀ and b₁</span></div>
+        <div class="blk" data-go="9" style="flex:12;background:linear-gradient(160deg,#0d9488,#14b8a6)"><span class="t">34–46</span><span class="h">Interpret &amp; predict</span><span class="d">Slope · intercept · residuals</span></div>
+        <div class="blk" data-go="12" style="flex:14;background:linear-gradient(160deg,#7c3aed,#8b5cf6)"><span class="t">46–60</span><span class="h">Model fit</span><span class="d">SST = SSR + SSE · R²</span></div>
+        <div class="blk" data-go="14" style="flex:4;background:linear-gradient(160deg,#107c41,#16a34a)"><span class="t">60–64</span><span class="h">Excel</span></div>
+        <div class="blk" data-go="15" style="flex:6;background:linear-gradient(160deg,#db2777,#ec4899)"><span class="t">64–70</span><span class="h">Check</span></div>
+      </div></div>
+    <div class="rw"><h3><span class="pill" style="--acc:var(--teal)">Part B</span> Lecture 2: multiple regression &amp; model fit <small>· 70 min · slides 17–30</small></h3>
+      <div class="blocks">
+        <div class="blk" data-go="17" style="flex:4;background:linear-gradient(160deg,#0e7490,#0891b2)"><span class="t">00–04</span><span class="h">Recap</span></div>
+        <div class="blk" data-go="18" style="flex:16;background:linear-gradient(160deg,#4f46e5,#6366f1)"><span class="t">04–20</span><span class="h">Multiple regression</span><span class="d">Miles + deliveries · the plane</span></div>
+        <div class="blk" data-go="21" style="flex:14;background:linear-gradient(160deg,#7c3aed,#8b5cf6)"><span class="t">20–34</span><span class="h">Read the output</span><span class="d">R² vs adjusted R² · residuals</span></div>
+        <div class="blk" data-go="24" style="flex:10;background:linear-gradient(160deg,#d97706,#f59e0b)"><span class="t">34–44</span><span class="h">Enrichment</span><span class="d">p-values · dummy variable</span></div>
+        <div class="blk" data-go="26" style="flex:6;background:linear-gradient(160deg,#0d9488,#14b8a6)"><span class="t">44–50</span><span class="h">Predict</span></div>
+        <div class="blk" data-go="27" style="flex:14;background:linear-gradient(160deg,#107c41,#16a34a)"><span class="t">50–64</span><span class="h">Try it in Excel</span></div>
+        <div class="blk" data-go="29" style="flex:6;background:linear-gradient(160deg,#db2777,#ec4899)"><span class="t">64–70</span><span class="h">Exit</span></div>
+      </div></div>
+  </div>
+</section>
+
+<!-- 3 OUTCOMES -->
+<section class="slide" data-title="Learning goals" data-acc="violet">
+  <div class="kicker">Learning goals</div>
+  <h2>By the end you should be able to…</h2>
+  <div class="lo-wrap" style="grid-template-columns:1.15fr .85fr">
+    <div>
+      <div class="lo" data-go="5" style="cursor:pointer"><code style="background:#0891b2">LO1</code><span><b>Identify</b> the dependent (y) and independent (x) variables and build a <b>simple</b> linear regression equation.</span></div>
+      <div class="lo" data-go="7" style="cursor:pointer"><code style="background:#ea580c">LO2</code><span><b>Explain</b> the <b>least squares method</b>: why the fitted line makes the sum of squared residuals as small as possible.</span></div>
+      <div class="lo" data-go="9" style="cursor:pointer"><code style="background:#0d9488">LO3</code><span><b>Interpret</b> the slope and intercept in business language and predict within the experimental region.</span></div>
+      <div class="lo" data-go="12" style="cursor:pointer"><code style="background:#7c3aed">LO4</code><span><b>Assess model fit</b> with SST, SSR, SSE, R², adjusted R² and the standard error.</span></div>
+      <div class="lo" data-go="19" style="cursor:pointer"><code style="background:#4f46e5">LO5</code><span><b>Build and read</b> a <b>multiple</b> regression model from Excel's Regression output.</span></div>
+    </div>
+    <div>
+      <div class="card tint"><h3>🎯 The one idea to keep</h3><p style="margin:0">Regression turns past data into an <b>equation</b>: “each extra unit of x adds about b units of y”. Then we ask <b>how well</b> that equation fits before we trust its predictions.</p></div>
+      <div class="card" style="margin-top:12px"><h3>🚚 Our case: Butler Trucking</h3><ul class="tidy" style="--acc:var(--violet)"><li>A delivery company in southern California</li><li>Wants better <b>travel-time</b> estimates for daily schedules</li><li>Data: 10 routes (Part A), then 300 routes (Part B)</li></ul></div>
+      <p class="src">Source: Camm et al., <i>Business Analytics</i> (Cengage), Chapter “Linear Regression”, DATAfiles butler, butlerwithdeliveries, butlerwithgasconsumption, butlerhighway.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 4 WARM-UP -->
+<section class="slide" data-title="Warm-up: guess the route time" data-acc="blue">
+  <div class="kicker">Warm-up · 5 minutes</div>
+  <h2>The dispatcher's question: how long will an 85-mile route take?</h2>
+  <div class="cols" style="grid-template-columns:1fr 1fr">
+    <div>
+      <p class="lead">Butler's managers must schedule drivers every day. If they guess too low, drivers run late and customers wait. Too high, and trucks sit idle.</p>
+      <div class="panel"><h3 style="margin-bottom:8px">Use the 10 past routes. Your guess for 85 miles?</h3>
+        <div class="poll" id="wuPoll">
+          <button data-k="0">⏱️ Under 6 hours</button>
+          <button data-k="1">⏱️ 6 to 7 hours</button>
+          <button data-k="2">⏱️ 7 to 8 hours</button>
+          <button data-k="3">⏱️ More than 8 hours</button>
+        </div>
+        <div class="out" id="wuOut" style="margin-top:10px">Tap a choice. Each tap adds one vote (good for a show of hands).</div>
+      </div>
+    </div>
+    <div>
+      <div class="panel" style="padding:8px 12px"><table class="dt hi" id="wuTab"></table></div>
+      <div class="callout" style="margin-top:10px">💡 Look at routes of <b>80</b> and <b>90</b> miles. Even routes of the same length take different times. Regression gives one <b>best</b> estimate, not a perfect one.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 Y AND X -->
+<section class="slide" data-title="Dependent vs independent variable (LO1)" data-acc="cyan">
+  <div class="kicker">LO1 · The vocabulary</div>
+  <h2>What we predict (<span class="fn">y</span>) and what we predict it from (<span class="fn">x</span>)</h2>
+  <div class="cols" style="grid-template-columns:1.02fr 1fr">
+    <div>
+      <div class="anat small" id="anat7" style="font-size:34px;margin-top:0"><span class="p-fn" data-k="0">ŷ</span><span class="p-eq" data-k="1">=</span><span class="p-rg" data-k="2">b₀</span><span class="p-cm" data-k="3">+</span><span class="p-tx" data-k="4">b₁</span><span class="p-lt" data-k="5">x</span></div>
+      <div class="card tint anat-explain" id="anat7Out"><div class="big">tap a part</div><p style="margin:0">Click any part of the equation above.</p></div>
+      <div class="mini-def" style="margin-top:12px">
+        <div><b>Dependent variable (y)</b>: the outcome we want to predict or explain. Butler: <b>travel time</b> (hours).</div>
+        <div><b>Independent variable (x)</b>: the factor we use to predict y. Butler: <b>miles travelled</b>.</div>
+        <div><b>Simple</b> regression = one x. <b>Multiple</b> regression = two or more x’s (Part B).</div>
+      </div>
+    </div>
+    <div>
+      <div class="ctl"><span class="lab">Which is y? Which is x?</span><span class="pill" id="yxScore">0 / 6</span></div>
+      <div class="choose" id="yxGame" style="grid-template-columns:1fr 1fr"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 SCATTER -->
+<section class="slide" data-title="Always start with a scatter chart" data-acc="blue">
+  <div class="kicker">Step 1 · Look before you model</div>
+  <h2>Butler’s 10 routes: is the relationship a straight line?</h2>
+  <div class="cols" style="grid-template-columns:1.25fr .9fr">
+    <div class="panel"><div class="ctl"><button class="tg" id="scLine">Show a straight-line trend</button><button class="tg" id="scMean">Show average time ȳ</button></div><div class="chart" id="scChart"></div></div>
+    <div>
+      <p>Hover a dot to see the route. Then decide what pattern you see.</p>
+      <div class="flip one">
+        <div class="fc2"><b>1. Direction?</b><span><b>Positive</b>: longer routes tend to take more time. As x rises, y rises.</span></div>
+        <div class="fc2"><b>2. Shape?</b><span>Roughly a <b>straight line</b>, so a <b>linear</b> model is a sensible choice.</span></div>
+        <div class="fc2"><b>3. Perfect?</b><span><b>No.</b> Three 100-mile routes took 6.5, 8.9 and 9.3 h. Other factors (traffic, stops) cause scatter. That is the error term ε.</span></div>
+      </div>
+      <div class="callout" style="margin-top:10px">Excel: select <b>Miles</b> and <b>Time</b> → Insert → <b>Scatter</b>. Put x on the horizontal axis.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 DRAW YOUR LINE -->
+<section class="slide" data-title="Least squares: draw your own line (LO2)" data-acc="orange">
+  <div class="kicker">LO2 · Least squares method</div>
+  <h2>Can you beat the computer? Shrink the squared errors</h2>
+  <div class="cols" style="grid-template-columns:1.3fr .85fr">
+    <div class="panel">
+      <div class="chart" id="lsChart"></div>
+    </div>
+    <div>
+      <div class="sl"><label>Intercept b₀ (hours)</label><input type="range" id="lsB0" min="-3" max="6" step="0.05" value="4"><b id="lsB0v">4.00</b></div>
+      <div class="sl"><label>Slope b₁ (hours/mile)</label><input type="range" id="lsB1" min="0" max="0.12" step="0.001" value="0.03"><b id="lsB1v">0.030</b></div>
+      <div class="ctl" style="margin-top:6px"><button class="tg on" id="lsSq">Show squares</button><button class="sbtn" id="lsBest">Show least squares line</button><button class="sbtn ghost" id="lsReset">Reset</button></div>
+      <div class="svu" style="margin-top:6px">
+        <div><b>YOUR SUM OF SQUARED ERRORS</b><i id="lsSSE">–</i><span id="lsMsg">Move the sliders to shrink the orange squares.</span></div>
+        <div style="--acc:var(--green)"><b>YOUR BEST SO FAR</b><i id="lsBestSoFar">–</i><span>The least squares line reaches <b>SSE = 8.03</b>. No straight line can do better.</span></div>
+      </div>
+      <div class="callout">Residual = actual − predicted = <b>y − ŷ</b>. Least squares picks <b>b₀</b> and <b>b₁</b> that make <b>Σ(y − ŷ)²</b> as small as possible.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 8 HOW THE LINE IS COMPUTED -->
+<section class="slide" data-title="How Excel finds b₀ and b₁" data-acc="orange">
+  <div class="kicker">LO2 · Under the hood</div>
+  <h2>The least squares formulas, one column at a time</h2>
+  <div class="cols" style="grid-template-columns:1.3fr .9fr">
+    <div class="panel" style="padding:8px 10px"><table class="dt hi" id="lsTab"></table></div>
+    <div>
+      <div class="ctl"><button class="sbtn" id="lsStep">Next step ▸</button><button class="sbtn ghost" id="lsStepReset">Start again</button><span class="pill" id="lsStepN">step 0 / 5</span></div>
+      <div class="card tint" id="lsStepOut" style="min-height:178px"><h3>Five steps</h3><p style="margin:0">Press <b>Next step</b>. You never do this by hand in practice, but seeing it once shows what “least squares” means.</p></div>
+      <div class="syntax" style="margin-top:12px;font-size:15px"><span class="o">b₁ =</span> <span class="a">Σ(x − x̄)(y − ȳ)</span> <span class="o">/</span> <span class="a">Σ(x − x̄)²</span><br><span class="o">b₀ =</span> <span class="a">ȳ − b₁ x̄</span><br><span class="f">=SLOPE</span>(C2:C11,B2:B11) <span class="o">·</span> <span class="f">=INTERCEPT</span>(C2:C11,B2:B11)</div>
+    </div>
+  </div>
+</section>
+
+<!-- 9 INTERPRET -->
+<section class="slide" data-title="Interpret the slope and intercept (LO3)" data-acc="teal">
+  <div class="kicker">LO3 · Say it like a manager</div>
+  <h2>ŷ = 1.2739 + 0.0678 x: what do the two numbers mean?</h2>
+  <div class="cols even">
+    <div>
+      <div class="svu">
+        <div style="--acc:var(--orange)"><b>SLOPE b₁ = 0.0678 hours per mile</b><i>Each extra mile adds about 0.0678 h ≈ 4.1 minutes, on average.</i><span>It is the <b>average</b> change in y for a one-unit increase in x.</span></div>
+        <div style="--acc:var(--blue)"><b>INTERCEPT b₀ = 1.2739 hours</b><i>The predicted time when x = 0 miles ≈ 76 minutes.</i><span>Only meaningful if x = 0 is realistic. Butler never runs a 0-mile route, so treat it as a <b>starting point</b> of the line, not a fact.</span></div>
+      </div>
+      <div class="panel" style="margin-top:12px">
+        <div class="sl"><label>Extra miles on a route</label><input type="range" id="slM" min="1" max="50" step="1" value="10"><b id="slMv">10</b></div>
+        <div class="out" id="slOut"></div>
+      </div>
+    </div>
+    <div>
+      <div class="flip one">
+        <div class="fc2"><b>🗣️ Good sentence</b><span>“For each additional mile driven, mean travel time increases by about <b>0.068 hours (4 minutes)</b>.”</span></div>
+        <div class="fc2 warnc"><b>⚠️ Common mistake 1</b><span>“Every route takes exactly 4 minutes per mile.” No: the slope is an <b>average</b>; individual routes vary (residuals).</span></div>
+        <div class="fc2 warnc"><b>⚠️ Common mistake 2</b><span>“Miles <b>cause</b> 4 minutes of delay.” Regression shows association. Here causation is plausible, but the model alone does not prove it.</span></div>
+        <div class="fc2"><b>📐 If b₁ were negative…</b><span>y would <b>fall</b> as x rises, e.g. sales vs price. The sign of b₁ tells you the direction.</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 PREDICT -->
+<section class="slide" data-title="Predict, but stay in the experimental region" data-acc="teal">
+  <div class="kicker">LO3 · Using the equation</div>
+  <h2>Prediction: plug x into the line, but only where we have data</h2>
+  <div class="cols" style="grid-template-columns:1.3fr .85fr">
+    <div class="panel"><div class="chart" id="prChart"></div></div>
+    <div>
+      <div class="sl"><label>Route length x (miles)</label><input type="range" id="prX" min="0" max="200" step="5" value="85"><b id="prXv">85</b></div>
+      <div class="big-dec" style="margin:8px 0"><span id="prEq">ŷ = 1.2739 + 0.0678 × 85</span><b id="prY">7.04 h</b></div>
+      <div class="out" id="prOut"></div>
+      <div class="callout"><b>Experimental region</b> = the range of x in the data: <b>50 to 100 miles</b>. Outside it, predicting is <b>extrapolation</b>; we have no evidence the straight line still holds.</div>
+      <div class="callout" style="--acc:var(--blue)">🎯 Warm-up answer: an 85-mile route → <b>about 7.0 hours</b>.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 RESIDUALS -->
+<section class="slide" data-title="Predicted values and residuals" data-acc="teal">
+  <div class="kicker">LO3 · How far off is each route?</div>
+  <h2>Residual e = y − ŷ: the part the line does not explain</h2>
+  <div class="cols" style="grid-template-columns:1fr 1.05fr">
+    <div class="panel" style="padding:8px 10px"><table class="dt hi" id="rsTab"></table></div>
+    <div>
+      <div class="panel"><div class="chart" id="rsChart"></div></div>
+      <div class="out" id="rsOut" style="margin-top:8px">Click a row or a dot.</div>
+      <div class="callout">Positive e = slower than predicted. Negative e = faster. For the least squares line the residuals always <b>add up to 0</b>.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 12 SST SSR SSE -->
+<section class="slide" data-title="Model fit: SST = SSR + SSE (LO4)" data-acc="violet">
+  <div class="kicker">LO4 · Model fit</div>
+  <h2>Split the total variation: explained by the line + left over</h2>
+  <div class="cols" style="grid-template-columns:1.2fr .95fr">
+    <div class="panel"><div class="chart" id="ssChart"></div><p style="font-size:13px;margin:4px 0 0">Click any dot to see its three distances.</p></div>
+    <div>
+      <div class="mini-def">
+        <div style="border-color:#64748b"><b>SST</b> total sum of squares = Σ(y − ȳ)²: how much times vary around their average.</div>
+        <div style="border-color:#7c3aed"><b>SSR</b> regression sum of squares = Σ(ŷ − ȳ)²: variation the line <b>explains</b>.</div>
+        <div style="border-color:#ea580c"><b>SSE</b> error sum of squares = Σ(y − ŷ)²: variation <b>left unexplained</b>.</div>
+      </div>
+      <div class="out" id="ssOut" style="margin-top:10px"></div>
+      <div class="chart" id="ssBar" style="margin-top:8px"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 13 R2 -->
+<section class="slide" data-title="Coefficient of determination R²" data-acc="violet">
+  <div class="kicker">LO4 · One number for fit</div>
+  <h2>R² = SSR / SST = 15.87 / 23.90 = 0.6641</h2>
+  <div class="cols" style="grid-template-columns:.9fr 1.2fr">
+    <div>
+      <div class="big-dec" style="background:linear-gradient(135deg,#7c3aed,#a855f7)"><span>R² for Butler (10 routes)</span><b style="color:#7c3aed">66.4%</b></div>
+      <p style="margin-top:12px"><b>Manager’s sentence:</b> “Miles travelled explains about <b>66%</b> of the variation in travel time. About 34% comes from other factors.”</p>
+      <ul class="tidy" style="--acc:var(--violet)">
+        <li>R² is between <b>0</b> (line explains nothing) and <b>1</b> (every point on the line).</li>
+        <li>In simple regression, R² = r² (r = correlation). Here r = 0.8149.</li>
+        <li>“Good” R² depends on the field: 0.3 can be useful for customer behaviour; engineering data often exceed 0.9.</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <div class="ctl"><span class="lab">What does R² look like?</span><button class="sbtn ghost" id="r2New">New sample</button></div>
+      <div class="sl"><label>Noise (other factors)</label><input type="range" id="r2N" min="0" max="3" step="0.05" value="1"><b id="r2Nv">1.00</b></div>
+      <div class="chart" id="r2Chart"></div>
+      <div class="out" id="r2Out"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 14 EXCEL -->
+<section class="slide" data-title="Excel: three ways to fit the line" data-acc="xl">
+  <div class="kicker">Excel 2019 · Do it yourself</div>
+  <h2>Three ways to get the same line in Excel</h2>
+  <div class="cols" style="grid-template-columns:1fr 1fr 1fr;gap:14px">
+    <div class="xlsteps"><h3>1 · Chart trendline</h3><ol class="steps">
+      <li>Insert a <b>Scatter</b> chart of Miles (x) and Time (y).</li>
+      <li>Right-click a dot → <b>Add Trendline</b> → Linear.</li>
+      <li>Tick <b>Display Equation</b> and <b>Display R-squared</b>.</li></ol>
+      <p style="font-size:13.5px;margin:6px 0 0">Shows y = 0.0678x + 1.2739, R² = 0.6641.</p></div>
+    <div class="xlsteps"><h3>2 · Functions</h3>
+      <table class="xlf" id="xlFn"></table>
+      <p style="font-size:12.5px;margin:6px 0 0">Data in B2:B11 (Miles) and C2:C11 (Time). All work in Excel 2019.</p></div>
+    <div class="xlsteps"><h3>3 · Data Analysis ToolPak</h3><ol class="steps">
+      <li>File → Options → Add-ins → Go… → tick <b>Analysis ToolPak</b> (once).</li>
+      <li>Data → <b>Data Analysis</b> → <b>Regression</b>.</li>
+      <li>Input Y Range C1:C11, Input X Range B1:B11, tick <b>Labels</b>.</li>
+      <li>Tick <b>Residuals</b> → OK. Output on a new sheet.</li></ol>
+      <p style="font-size:13.5px;margin:6px 0 0">We read this full output in Part B.</p></div>
+  </div>
+  <div class="cols even" style="margin-top:14px">
+    <div class="card tint"><h3>📥 Class data files</h3><p style="margin:0"><a href="butler.xlsx" download>butler.xlsx</a> (10 routes) · <a href="butlerwithdeliveries.xlsx" download>butlerwithdeliveries.xlsx</a> · <a href="butlerwithgasconsumption.xlsx" download>butlerwithgasconsumption.xlsx</a> · <a href="butlerhighway.xlsx" download>butlerhighway.xlsx</a> (300 routes)</p></div>
+    <div class="callout warn" style="margin:0">Order matters: <code>=SLOPE(known_y's, known_x's)</code>. Swapping them gives the slope of miles on time, a different line.</div>
+  </div>
+</section>
+
+<!-- 15 QUICK CHECK A -->
+<section class="slide" data-title="Quick check A" data-acc="pink">
+  <div class="kicker">Part A · Quick check</div>
+  <h2>Six questions: simple regression, least squares, R²</h2>
+  <div class="quiz" data-quiz="qa"></div>
+</section>
+
+<!-- 16 PART B -->
+<section class="slide title-slide partb" data-title="Part B: multiple regression & model fit" data-acc="teal">
+  <div class="kicker">BPMNK2033 · Chapter 7 · Part B</div>
+  <h1>Multiple regression &amp; <span>model fit</span></h1>
+  <p>Miles alone left a lot unexplained. What happens when we also count the <b>number of deliveries</b>? And how do we tell a better model from one that only looks better?</p>
+  <div class="vizfloat" id="partbViz7"></div>
+  <div class="title-meta">
+    <div><b>Lecture 2</b>LO5 multiple regression · LO4 adjusted R² &amp; fit</div>
+    <div><b>Bring</b>Excel with the Analysis ToolPak switched on</div>
+  </div>
+</section>
+
+<!-- 17 RECAP -->
+<section class="slide" data-title="Recap of Part A" data-acc="cyan">
+  <div class="kicker">Part B · Recap</div>
+  <h2>Where we stopped: one line, 66% explained</h2>
+  <div class="recap">
+    <div class="rc" style="background:linear-gradient(160deg,#0891b2,#06b6d4)"><b>y = Time, x = Miles</b><span>y is what we predict; x is what we predict it from.</span></div>
+    <div class="rc" style="background:linear-gradient(160deg,#ea580c,#f97316)"><b>Least squares</b><span>Choose b₀, b₁ to make Σ(y − ŷ)² smallest: SSE = 8.03.</span></div>
+    <div class="rc" style="background:linear-gradient(160deg,#0d9488,#14b8a6)"><b>ŷ = 1.2739 + 0.0678x</b><span>+1 mile ≈ +4 min on average. Predict only within 50–100 miles.</span></div>
+    <div class="rc" style="background:linear-gradient(160deg,#7c3aed,#8b5cf6)"><b>R² = 0.6641</b><span>SSR/SST: 66% of the variation in time is explained by miles.</span></div>
+  </div>
+  <div class="cols even" style="margin-top:18px">
+    <div class="card tint"><h3>❓ Today's questions</h3><ul class="tidy" style="--acc:var(--cyan)"><li>Which <b>other</b> factor drives route time?</li><li>How do we interpret a coefficient when there are <b>several</b> x’s?</li><li>Why can R² mislead, and what is <b>adjusted R²</b>?</li></ul></div>
+    <div class="card"><h3>⚡ 30-second recall</h3><p style="margin:0">Tell your neighbour: what is a <b>residual</b>? Why should we not predict a 200-mile route with this line?</p></div>
+  </div>
+</section>
+
+<!-- 18 ONE X IS NOT ENOUGH -->
+<section class="slide" data-title="Why one variable is not enough" data-acc="indigo">
+  <div class="kicker">LO5 · 300 routes</div>
+  <h2>With 300 routes, miles alone explains only 48% of travel time</h2>
+  <div class="cols" style="grid-template-columns:1.3fr .85fr">
+    <div class="panel"><div class="ctl"><span class="lab">Colour dots by</span><div class="seg" id="mxCol"><button data-k="none" class="on">nothing</button><button data-k="del">number of deliveries</button></div></div><div class="chart" id="mxChart"></div><div class="legend" id="mxLeg"></div></div>
+    <div>
+      <div class="svu"><div><b>MILES ONLY · 300 ROUTES</b><i>ŷ = 2.4284 + 0.0687 Miles</i><span>R² = <b>0.4814</b>. Half the variation is still unexplained.</span></div></div>
+      <div class="flip one" style="margin-top:10px">
+        <div class="fc2"><b>Colour the dots by deliveries. What do you notice?</b><span>At the <b>same</b> mileage, routes with many deliveries (dark) sit <b>higher</b>. Deliveries add time that miles cannot explain.</span></div>
+        <div class="fc2"><b>So what do we do?</b><span>Add <b>Deliveries</b> as a second independent variable → <b>multiple linear regression</b>.</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 19 MLR MODEL -->
+<section class="slide" data-title="The multiple regression equation (LO5)" data-acc="indigo">
+  <div class="kicker">LO5 · Two drivers at once</div>
+  <h2>ŷ = 0.1273 + 0.0672 Miles + 0.6900 Deliveries</h2>
+  <div class="cols" style="grid-template-columns:1fr 1.05fr">
+    <div>
+      <div class="svu">
+        <div style="--acc:var(--blue)"><b>b₁ = 0.0672 (MILES)</b><i>+1 mile → +0.0672 h ≈ 4 min</i><span>…<b>holding the number of deliveries constant</b>.</span></div>
+        <div style="--acc:var(--orange)"><b>b₂ = 0.6900 (DELIVERIES)</b><i>+1 delivery → +0.69 h ≈ 41 min</i><span>…<b>holding miles constant</b>.</span></div>
+        <div style="--acc:var(--soft)"><b>b₀ = 0.1273</b><i>Starting point of the plane</i><span>0 miles and 0 deliveries is not a real route, so do not interpret it alone.</span></div>
+      </div>
+      <div class="callout">“Holding the other variables constant” is the key phrase for every coefficient in multiple regression.</div>
+    </div>
+    <div class="panel">
+      <h3>🚚 Build a route</h3>
+      <div class="sl"><label>Miles</label><input type="range" id="rbM" min="40" max="100" step="5" value="75"><b id="rbMv">75</b></div>
+      <div class="sl"><label>Deliveries</label><input type="range" id="rbD" min="1" max="6" step="1" value="3"><b id="rbDv">3</b></div>
+      <div class="chart" id="rbChart"></div>
+      <div class="out" id="rbOut"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 20 PLANE -->
+<section class="slide" data-title="From a line to a plane" data-acc="indigo">
+  <div class="kicker">LO5 · Picture the model</div>
+  <h2>Two x’s give a <span class="fn">plane</span>: one line per delivery count</h2>
+  <div class="cols" style="grid-template-columns:1.35fr .8fr">
+    <div class="panel"><div class="legend" id="plLeg"></div><div class="chart" id="plChart"></div></div>
+    <div>
+      <p>Each line is a slice of the regression plane at a fixed number of deliveries. Click the legend to focus on one slice.</p>
+      <div class="flip one">
+        <div class="fc2"><b>Why are the lines parallel?</b><span>The miles effect (0.0672 per mile) is the <b>same</b> whatever the number of deliveries. That is what “holding constant” means.</span></div>
+        <div class="fc2"><b>How far apart are they?</b><span>Exactly <b>b₂ = 0.69 h</b>. One more delivery lifts the whole line by 0.69 hours.</span></div>
+        <div class="fc2"><b>Least squares still?</b><span>Yes. Excel picks b₀, b₁, b₂ that make Σ(y − ŷ)² smallest across all 300 routes.</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 21 EXCEL OUTPUT -->
+<section class="slide" data-title="Reading Excel's Regression output" data-acc="xl">
+  <div class="kicker">LO4 · LO5 · Excel SUMMARY OUTPUT</div>
+  <h2>Click any highlighted cell to learn what it tells a manager</h2>
+  <div class="cols" style="grid-template-columns:1.45fr .8fr">
+    <div>
+      <div class="ctl"><div class="seg" id="xoSeg"><button data-k="s" class="on">Simple · 10 routes</button><button data-k="m">Multiple · 300 routes</button></div></div>
+      <div class="xo" id="xoBox"></div>
+    </div>
+    <div>
+      <div class="card tint" id="xoOut" style="min-height:230px"><h3>Start with the three cells that matter most</h3><p style="margin:0"><b>R Square</b>, <b>Standard Error</b>, and the <b>Coefficients</b> column. Click them.</p></div>
+      <div class="callout" style="margin-top:10px">Syllabus focus: coefficients, R², adjusted R², standard error. The t, p and F columns are <b>enrichment</b> (slide 24) and link back to Chapter 6.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 22 ADJ R2 -->
+<section class="slide" data-title="R² vs adjusted R²" data-acc="violet">
+  <div class="kicker">LO4 · Model fit in multiple regression</div>
+  <h2>Adding any variable raises R². Adjusted R² asks: was it worth it?</h2>
+  <div class="cols" style="grid-template-columns:.9fr 1.25fr">
+    <div>
+      <div class="ctl"><span class="lab">Variables in the model</span></div>
+      <div class="ctl" id="arVars">
+        <button class="tg on" data-v="0">Miles</button><button class="tg on" data-v="1">Deliveries</button><button class="tg" data-v="2">Gas consumption</button><button class="tg" data-v="3">Highway (rush hour)</button><button class="tg" data-v="5">🎲 Random noise</button>
+      </div>
+      <div class="syntax" style="font-size:14.5px">Adjusted R² = 1 − (1 − R²) × (n − 1)/(n − k − 1)</div>
+      <div class="out" id="arOut"></div>
+      <div class="callout warn">🎲 <b>Random noise</b> is a column of random numbers. R² still goes up a little, but adjusted R² does not reward it. That is the warning sign of <b>overfitting</b>.</div>
+    </div>
+    <div class="panel"><div class="chart" id="arChart"></div><div class="ctl" style="margin:4px 0 0"><button class="sbtn ghost" id="arNoise">New random column</button><span style="font-size:12.5px;color:var(--soft)">Every bar is a live least squares fit on the 300 routes.</span></div></div>
+  </div>
+</section>
+
+<!-- 23 RESIDUAL PLOTS -->
+<section class="slide" data-title="Is the model trustworthy? Residual plots" data-acc="rose">
+  <div class="kicker">LO4 · Checking the fit</div>
+  <h2>A good model leaves residuals that look like random noise</h2>
+  <div class="cols" style="grid-template-columns:1.05fr 1fr">
+    <div class="panel"><div class="ctl"><span class="lab">Residuals vs predicted</span><div class="seg" id="rpSeg"><button data-k="1" class="on">Miles + Deliveries</button><button data-k="0">Miles only</button></div></div><div class="chart" id="rpChart"></div><div class="out" id="rpOut"></div></div>
+    <div>
+      <p style="margin-bottom:6px"><b>Spot the problem.</b> Which plot shows a model we can trust?</p>
+      <div class="rpg" id="rpGame"></div>
+      <div class="out" id="rpGOut" style="margin-top:8px">Click a plot.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 24 SIGNIFICANCE + MULTICOLLINEARITY -->
+<section class="slide" data-title="Enrichment: p-values & overlapping variables" data-acc="amber">
+  <div class="kicker">Enrichment · links to Chapter 6</div>
+  <h2>Is each x useful? What if two x’s overlap?</h2>
+  <div class="cols" style="grid-template-columns:1.25fr .9fr">
+    <div class="panel">
+      <div class="ctl"><div class="seg" id="mcSeg"><button data-k="a" class="on">Miles + Deliveries</button><button data-k="b">Miles + Gas + Deliveries</button></div></div>
+      <table class="dt hi" id="mcTab"></table>
+      <div class="out" id="mcOut" style="margin-top:8px"></div>
+    </div>
+    <div>
+      <div class="mini-def">
+        <div><b>p-value of a coefficient</b>: tests H₀: β = 0 (“this x adds nothing”). If p &lt; 0.05 we keep the variable, as in Chapter 6.</div>
+        <div style="border-color:#e11d48"><b>Multicollinearity</b>: two x’s are strongly correlated, so Excel cannot separate their effects. Coefficients jump around, signs may flip, p-values rise.</div>
+      </div>
+      <div class="card" style="margin-top:10px"><h3>Miles vs gas consumption</h3><div class="chart" id="mcChart"></div><p style="font-size:13px;margin:0">Correlation r = <b>0.957</b>: longer routes burn more fuel. Use one of them, not both.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 25 DUMMY -->
+<section class="slide" data-title="Enrichment: a yes/no variable (dummy)" data-acc="amber">
+  <div class="kicker">Enrichment · categorical x</div>
+  <h2>Does the rush-hour highway add time? Code it 1 = yes, 0 = no</h2>
+  <div class="cols" style="grid-template-columns:1.25fr .9fr">
+    <div class="panel"><div class="ctl"><span class="lab">Deliveries fixed at</span><div class="seg" id="dmD"><button data-k="1">1</button><button data-k="2">2</button><button data-k="3" class="on">3</button><button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button></div></div><div class="chart" id="dmChart"></div><div class="legend"><span><i style="background:#2563eb"></i>Highway = 0</span><span><i style="background:#e11d48"></i>Highway = 1 (rush-hour highway)</span></div></div>
+    <div>
+      <div class="syntax" style="font-size:15px">ŷ = −0.3302 + 0.0672 Miles<br>&nbsp;&nbsp;&nbsp;+ 0.6735 Deliveries<br>&nbsp;&nbsp;&nbsp;+ <span class="a">0.9980 Highway</span></div>
+      <div class="svu"><div style="--acc:var(--rose)"><b>HIGHWAY COEFFICIENT = 0.998</b><i>Rush-hour highway routes take about 1 hour longer</i><span>…holding miles and deliveries constant. It shifts the line up; the slope stays the same.</span></div></div>
+      <p style="margin-top:10px">Fit improves: R² 0.817 → <b>0.884</b>, adjusted R² 0.816 → <b>0.883</b>.</p>
+      <div class="callout">Any yes/no factor (weekend, promotion, branch A vs B) can enter a regression as a 0/1 <b>dummy variable</b>.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 26 PREDICT NEW ROUTES -->
+<section class="slide" data-title="Predict new routes with an interval" data-acc="teal">
+  <div class="kicker">LO5 · Using the model</div>
+  <h2>Point prediction plus a realistic range for one new route</h2>
+  <div class="cols" style="grid-template-columns:1fr 1.1fr">
+    <div>
+      <table class="dt hi" id="npTab"></table>
+      <div class="panel" style="margin-top:10px">
+        <div class="sl"><label>Miles</label><input type="range" id="npM" min="40" max="100" step="5" value="105"><b id="npMv">105</b></div>
+        <div class="sl"><label>Deliveries</label><input type="range" id="npD" min="1" max="6" step="1" value="3"><b id="npDv">3</b></div>
+      </div>
+    </div>
+    <div>
+      <div class="big-dec" style="background:linear-gradient(135deg,#0d9488,#0891b2)"><span id="npEq">Route: 105 mi, 3 deliveries</span><b id="npY" style="color:#0d9488">9.25 h</b></div>
+      <div class="chart" id="npChart" style="margin-top:10px"></div>
+      <div class="out" id="npOut"></div>
+      <div class="callout">The <b>prediction interval</b> is wide (±1.6 h) because one route has its own traffic and luck. The <b>confidence interval</b> for the <b>average</b> of many such routes is narrow (±0.2 h).</div>
+    </div>
+  </div>
+</section>
+
+<!-- 27 TRY IT -->
+<section class="slide" data-title="Try it: run a regression in Excel" data-acc="orange">
+  <div class="kicker">Activity · 12 minutes · pairs</div>
+  <h2>Your turn: Time on Gas Consumption and Deliveries</h2>
+  <div class="cols" style="grid-template-columns:.85fr 1.15fr">
+    <div>
+      <div class="xlsteps"><h3>Steps</h3><ol class="steps">
+        <li>Download <a href="butlerwithgasconsumption.xlsx" download><b>butlerwithgasconsumption.xlsx</b></a>.</li>
+        <li>Data → Data Analysis → <b>Regression</b>.</li>
+        <li>Y Range: <b>Time</b> (E1:E301). X Range: <b>Gas Consumption</b> and <b>Deliveries</b> (C1:D301). Tick Labels.</li>
+        <li>Read the output and fill in the boxes. Round to 4 decimals.</li></ol></div>
+      <div class="callout warn">Excel's X Range must be <b>side by side</b> columns. Here C and D are already adjacent, so Miles (B) is left out.</div>
+      <div class="ctl"><button class="sbtn" id="tyCheck">Check my answers</button><button class="sbtn ghost" id="tyTimer">⏱ Start 12:00</button></div>
+    </div>
+    <div class="panel"><table class="tryt" id="tyTab">
+      <tr><td>Intercept b₀</td><td><input data-i="0" inputmode="decimal" placeholder="e.g. 0.1234"></td><td class="ck"></td></tr>
+      <tr><td>Coefficient of Gas Consumption</td><td><input data-i="1" inputmode="decimal"></td><td class="ck"></td></tr>
+      <tr><td>Coefficient of Deliveries</td><td><input data-i="2" inputmode="decimal"></td><td class="ck"></td></tr>
+      <tr><td>R Square</td><td><input data-i="3" inputmode="decimal"></td><td class="ck"></td></tr>
+      <tr><td>Adjusted R Square</td><td><input data-i="4" inputmode="decimal"></td><td class="ck"></td></tr>
+      <tr><td>Predicted time: 8 gallons, 3 deliveries (h)</td><td><input data-i="5" inputmode="decimal"></td><td class="ck"></td></tr>
+      <tr><td>Better model: Miles + Deliveries (adj R² 0.8161) or Gas + Deliveries?</td><td><select data-i="6"><option value="">choose…</option><option>Miles + Deliveries</option><option>Gas + Deliveries</option></select></td><td class="ck"></td></tr>
+    </table><div class="out" id="tyOut" style="margin-top:8px">Fill in what you can, then press <b>Check my answers</b>.</div></div>
+  </div>
+</section>
+
+<!-- 28 ANSWERS -->
+<section class="slide" data-title="Activity answer" data-acc="orange">
+  <div class="kicker">Activity · answer</div>
+  <h2>ŷ = −0.0498 + 0.6781 Gas + 0.6867 Deliveries</h2>
+  <div class="ctl"><button class="sbtn" id="ansNext">Reveal next ▸</button><button class="sbtn ghost" id="ansAll">Show all</button></div>
+  <div class="ans" id="ans">
+    <div><b>Coefficients</b><span>b₀ = −0.0498 · Gas = <b>0.6781</b> · Deliveries = <b>0.6867</b>.</span></div>
+    <div><b>Interpret Gas</b><span>One more gallon of fuel used goes with about 0.68 h (41 min) more time, holding deliveries constant. Fuel is really standing in for <b>distance</b>.</span></div>
+    <div><b>Fit</b><span>R² = <b>0.7666</b>, adjusted R² = <b>0.7650</b>. About 77% of the variation in time is explained.</span></div>
+    <div><b>Prediction</b><span>−0.0498 + 0.6781(8) + 0.6867(3) = <b>7.43 hours</b>.</span></div>
+    <div><b>Which model?</b><span><b>Miles + Deliveries</b> (adjusted R² 0.8161 &gt; 0.7650, smaller standard error). Miles is also known <b>before</b> the trip; fuel used is only known after, so it is useless for planning.</span></div>
+  </div>
+</section>
+
+<!-- 29 EXIT -->
+<section class="slide" data-title="Exit ticket" data-acc="pink">
+  <div class="kicker">Part B · Exit ticket</div>
+  <h2>Six questions: multiple regression and model fit</h2>
+  <div class="quiz" data-quiz="exitB"></div>
+</section>
+
+<!-- 30 WRAP-UP -->
+<section class="slide" data-title="Wrap-up: quiz patterns & Excel" data-acc="indigo">
+  <div class="kicker">Wrap-up · Quiz 2 preparation</div>
+  <h2>If the question says…, reach for…</h2>
+  <table class="pat">
+    <thead><tr><th>Topic</th><th>The question says…</th><th>Do this</th></tr></thead>
+    <tbody>
+      <tr><td style="color:#0891b2">Variables</td><td>“predict / explain y” · “using x”</td><td>y = dependent (outcome); x = independent (predictor)</td></tr>
+      <tr><td style="color:#ea580c">Least squares</td><td>“best-fitting line” · “minimise”</td><td>Choose b₀, b₁ that minimise Σ(y − ŷ)² (SSE). <code>=SLOPE(y,x)</code> · <code>=INTERCEPT(y,x)</code></td></tr>
+      <tr><td style="color:#0d9488">Interpret</td><td>“what does b₁ mean?”</td><td>+1 unit of x → b₁ units change in mean y (… holding other x’s constant)</td></tr>
+      <tr><td style="color:#0d9488">Predict</td><td>“estimate y when x = …”</td><td>ŷ = b₀ + b₁x (+ b₂x₂ …). Warn if x is outside the data range (extrapolation)</td></tr>
+      <tr><td style="color:#7c3aed">Fit</td><td>SST, SSR, SSE given</td><td>SST = SSR + SSE · R² = SSR/SST · residual = y − ŷ</td></tr>
+      <tr><td style="color:#7c3aed">Compare models</td><td>“which model is better?” (different numbers of x’s)</td><td>Use <b>adjusted R²</b> and the standard error, not R² alone</td></tr>
+      <tr><td style="color:#4f46e5">Excel output</td><td>a SUMMARY OUTPUT table</td><td>Coefficients column → equation · R Square → fit · Observations → n</td></tr>
+    </tbody>
+  </table>
+  <div class="cols even" style="margin-top:12px">
+    <div class="card tint"><h3>📝 Practise in Excel</h3><p style="margin:0">Check: 10 routes ŷ = 1.2739 + 0.0678x, R² = 0.6641 · 300 routes ŷ = 0.1273 + 0.0672 Miles + 0.6900 Deliveries, R² = 0.8173.</p></div>
+    <div class="card"><h3>🎯 Remember</h3><p style="margin:0"><b>Plot it, fit it, judge the fit, then predict inside the data.</b> A bigger R² is not automatically a better model.</p></div>
+  </div>
+</section>
+
+</div></div>
+
+<nav id="menu" aria-label="Slides"><h4>Chapter 7 · Slides</h4><div id="menuList"></div></nav>
+<div id="scrim"></div>
+<div id="tip"></div>
+<div id="help"><kbd>←</kbd><kbd>→</kbd> navigate · <kbd>M</kbd> menu · <kbd>F</kbd> full screen · <kbd>T</kbd> timer</div>
+<div id="hud">
+  <button id="menuBtn" title="Slide menu (M)" aria-label="Menu">☰</button>
+  <button id="timer" title="Lecture timer — click to start/pause, double-click to reset (T)">▶ 00:00</button>
+  <button id="fsBtn" title="Full screen (F)" aria-label="Full screen">⛶</button>
+  <button id="prevBtn" aria-label="Previous">‹</button>
+  <span class="count" id="count">1 / 30</span>
+  <button id="nextBtn" aria-label="Next">›</button>
+</div>
+<script>
+/* ======================= helpers ======================= */
+const NS="http://www.w3.org/2000/svg";
+const $=id=>document.getElementById(id);
+function mk(tag,a,p){const e=document.createElementNS(NS,tag);if(a)for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
+function T(p,x,y,s,a){const t=mk("text",Object.assign({x,y,"font-size":12,fill:"#64748b"},a||{}),p);t.textContent=s;return t}
+function svgIn(host,W,H){host.innerHTML="";return mk("svg",{viewBox:`0 0 ${W} ${H}`,preserveAspectRatio:"xMidYMid meet"},host)}
+function lin(d0,d1,r0,r1){const f=v=>r0+(v-d0)/(d1-d0)*(r1-r0);f.inv=p=>d0+(p-r0)/(r1-r0)*(d1-d0);return f}
+const fmt=n=>Number(n).toLocaleString("en-US");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const C={b:"#2563eb",o:"#ea580c",t:"#0d9488",p:"#a855f7",y:"#ca8a04",ink:"#0f172a",mut:"#64748b",grid:"#e2e8f0",ax:"#94a3b8",up:"#16a34a",dn:"#e11d48"};
+const CAT=[C.b,C.o,C.t,C.p,C.y];
+const tip=$("tip");
+function showTip(e,h){tip.innerHTML=h;tip.style.display="block";const w=tip.offsetWidth,hh=tip.offsetHeight;
+  tip.style.left=Math.max(4,Math.min(window.innerWidth-w-8,e.clientX+14))+"px";tip.style.top=(e.clientY-hh-12<4?e.clientY+16:e.clientY-hh-12)+"px"}
+function hideTip(){tip.style.display="none"}
+function hov(node,fn,onIn,onOut){node.style.cursor="pointer";
+  node.addEventListener("mousemove",e=>{showTip(e,fn());onIn&&onIn()});
+  node.addEventListener("mouseleave",()=>{hideTip();onOut&&onOut()});
+  node.addEventListener("click",e=>{showTip(e,fn());onIn&&onIn()})}
+/* bar path with only the data end rounded: end = t|b|l|r|n */
+function rbar(x,y,w,h,end,r){r=r===undefined?4:r;if(w<0){x+=w;w=-w}if(h<0){y+=h;h=-h}r=Math.max(0,Math.min(r,w/2,h/2));const X=x+w,Y=y+h;
+  if(end==="t")return`M${x},${Y}V${y+r}Q${x},${y} ${x+r},${y}H${X-r}Q${X},${y} ${X},${y+r}V${Y}Z`;
+  if(end==="b")return`M${x},${y}H${X}V${Y-r}Q${X},${Y} ${X-r},${Y}H${x+r}Q${x},${Y} ${x},${Y-r}Z`;
+  if(end==="r")return`M${x},${y}H${X-r}Q${X},${y} ${X},${y+r}V${Y-r}Q${X},${Y} ${X-r},${Y}H${x}Z`;
+  if(end==="l")return`M${X},${y}V${Y}H${x+r}Q${x},${Y} ${x},${Y-r}V${y+r}Q${x},${y} ${x+r},${y}Z`;
+  return`M${x},${y}H${X}V${Y}H${x}Z`}
+function niceTicks(min,max,n){n=n||5;const span=max-min,s0=span/n,mag=10**Math.floor(Math.log10(s0)),f=s0/mag;const st=(f<1.5?1:f<3?2:f<7?5:10)*mag;const o=[];for(let v=Math.ceil(min/st-1e-9)*st;v<=max+1e-9;v+=st)o.push(+v.toFixed(10));return o}
+function yAxis(g,y,ticks,x0,x1,o){o=o||{};ticks.forEach(v=>{if(o.grid!==false)mk("line",{x1:x0,x2:x1,y1:y(v),y2:y(v),stroke:v===0?"#94a3b8":C.grid,"stroke-width":1},g);
+  T(g,x0-8,y(v)+4,o.f?o.f(v):fmt(v),{"text-anchor":"end","font-size":o.fs||12})});
+  if(o.title){const t=T(g,0,0,o.title,{"text-anchor":"middle","font-size":12.5,"font-weight":700,fill:"#475569",transform:`translate(${o.tx||14},${(y(ticks[0])+y(ticks[ticks.length-1]))/2}) rotate(-90)`})}}
+function xAxis(g,x,ticks,y0,y1,o){o=o||{};ticks.forEach(v=>{if(o.grid)mk("line",{x1:x(v),x2:x(v),y1:y0,y2:y1,stroke:C.grid},g);
+  T(g,x(v),y0+18,o.f?o.f(v):fmt(v),{"text-anchor":"middle","font-size":o.fs||12})});
+  if(o.title)T(g,(x(ticks[0])+x(ticks[ticks.length-1]))/2,y0+38,o.title,{"text-anchor":"middle","font-size":12.5,"font-weight":700,fill:"#475569"})}
+function svgPt(svg,e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())}
+function seg(id,cb){const s=$(id);s.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{s.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));cb(b.dataset)}))}
+function tg(id,cb){const b=$(id);b.addEventListener("click",()=>{b.classList.toggle("on");cb(b.classList.contains("on"))});return b}
+const on=id=>$(id).classList.contains("on");
+const mix=(hex,t,base)=>`color-mix(in srgb,${hex} ${Math.round(t*100)}%,${base||"#ffffff"})`;
+const MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function spark(host,vals,W,H,o){o=o||{};const s=svgIn(host,W,H);const mn=Math.min(...vals,o.zero?0:Infinity),mx=Math.max(...vals,o.zero?0:-Infinity);
+  const x=lin(0,vals.length-1,3,W-4),y=lin(mn,mx,H-3,3);
+  if(o.zero&&mn<0&&mx>0)mk("line",{x1:0,x2:W,y1:y(0),y2:y(0),stroke:"#94a3b8","stroke-dasharray":"2 2"},s);
+  mk("polyline",{points:vals.map((v,i)=>x(i)+","+y(v)).join(" "),fill:"none",stroke:o.c||C.b,"stroke-width":1.8,"stroke-linejoin":"round","stroke-linecap":"round"},s);
+  if(o.hl){const i=vals.indexOf(mx),j=vals.lastIndexOf(mn);mk("circle",{cx:x(i),cy:y(mx),r:2.6,fill:C.up},s);mk("circle",{cx:x(j),cy:y(mn),r:2.6,fill:C.dn},s)}
+  return s}
+
+/* ======================= CHAPTER 7 ======================= */
+const FOOT_A="Chapter 7 · Linear Regression (Part A)",FOOT_B="Chapter 7 · Linear Regression (Part B)",MENU_A="Part A · Lecture 1",MENU_B="Part B · Lecture 2";
+function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+function gauss(r){let u=0,v=0;while(u===0)u=r();while(v===0)v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+function lgam(x){const c=[0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];if(x<0.5)return Math.log(Math.PI/Math.sin(Math.PI*x))-lgam(1-x);x-=1;let a=c[0];const t=x+7.5;for(let i=1;i<9;i++)a+=c[i]/(x+i);return 0.5*Math.log(2*Math.PI)+(x+0.5)*Math.log(t)-t+Math.log(a)}
+function betacf(a,b,x){const F=1e-300;let qab=a+b,qap=a+1,qam=a-1,c=1,d=1-qab*x/qap;if(Math.abs(d)<F)d=F;d=1/d;let h=d;
+  for(let m=1;m<=3000;m++){const m2=2*m;let aa=m*(b-m)*x/((qam+m2)*(a+m2));d=1+aa*d;if(Math.abs(d)<F)d=F;c=1+aa/c;if(Math.abs(c)<F)c=F;d=1/d;h*=d*c;aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));d=1+aa*d;if(Math.abs(d)<F)d=F;c=1+aa/c;if(Math.abs(c)<F)c=F;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<1e-12)break}return h}
+function ibeta(x,a,b){if(x<=0)return 0;if(x>=1)return 1;const bt=Math.exp(lgam(a+b)-lgam(a)-lgam(b)+a*Math.log(x)+b*Math.log(1-x));return x<(a+1)/(a+b+2)?bt*betacf(a,b,x)/a:1-bt*betacf(b,a,1-x)/b}
+function tcdf(t,df){const p=0.5*ibeta(df/(df+t*t),df/2,0.5);return t>0?1-p:p}
+function tinv(p,df){let lo=-80,hi=80;for(let i=0;i<90;i++){const m=(lo+hi)/2;if(tcdf(m,df)<p)lo=m;else hi=m}return(lo+hi)/2}
+const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+const f4=v=>(Math.abs(v)<5e-5?0:v).toFixed(4),f2=v=>(Math.abs(v)<0.005?0:v).toFixed(2),f3=v=>v.toFixed(3);
+const fp=p=>p<0.0001?"&lt; 0.0001":p.toFixed(4);
+const fpx=p=>p<0.0001?p.toExponential(2).replace("e-","E-"):p.toFixed(4);
+const hm=h=>{const m=Math.round(h*60);return Math.floor(m/60)+" h "+String(m%60).padStart(2,"0")+" min"};
+function slider(id,fmtf,cb){const el=$(id),out=$(id+"v");const f=()=>{if(out)out.textContent=fmtf(+el.value);cb&&cb()};el.addEventListener("input",f);return{el,get v(){return +el.value},set v(x){el.value=x;if(out)out.textContent=fmtf(+el.value)},paint:f}}
+function setSeg(id,key,val){$(id).querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset[key]===String(val)))}
+function cardGame(hostId,scoreId,Q,total){let score=0;const host=$(hostId);
+  Q.forEach(([q,a,opts,why])=>{const d=document.createElement("div");d.className="chc";d.innerHTML=`<div class="q">${q}</div><div class="opts">${opts.map(t=>`<button>${t}</button>`).join("")}</div><div class="why"></div>`;
+    d.querySelectorAll("button").forEach(b=>b.onclick=()=>{const ok=b.textContent===a;if(ok)score++;d.classList.add(ok?"ok":"no");d.querySelectorAll("button").forEach(x=>{x.disabled=true;if(x.textContent===a)x.classList.add("r")});if(!ok)b.classList.add("w");
+      d.querySelector(".why").innerHTML=(ok?"✅ ":"❌ <b>"+a+"</b>. ")+why;if(scoreId)$(scoreId).textContent=score+" / "+total});host.appendChild(d)})}
+document.querySelectorAll(".flip .fc2").forEach(c=>c.addEventListener("click",()=>c.classList.toggle("on")));
+
+/* ---- matrix least squares (what Excel's Regression tool does) ---- */
+function inv(A){const n=A.length,M=A.map((r,i)=>[...r,...A.map((_,j)=>i===j?1:0)]);
+  for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;[M[c],M[p]]=[M[p],M[c]];const d=M[c][c];for(let j=0;j<2*n;j++)M[c][j]/=d;
+    for(let r=0;r<n;r++)if(r!==c){const f=M[r][c];if(f)for(let j=0;j<2*n;j++)M[r][j]-=f*M[c][j]}}return M.map(r=>r.slice(n))}
+function ols(cols,y){const n=y.length,k=cols.length,p=k+1,X=y.map((_,i)=>[1,...cols.map(c=>c[i])]);
+  const XtX=[...Array(p)].map((_,a)=>[...Array(p)].map((_,b)=>X.reduce((s,r)=>s+r[a]*r[b],0)));const Xty=[...Array(p)].map((_,a)=>X.reduce((s,r,i)=>s+r[a]*y[i],0));
+  const V=inv(XtX),b=V.map(r=>r.reduce((s,v,j)=>s+v*Xty[j],0));const yh=X.map(r=>r.reduce((s,v,j)=>s+v*b[j],0)),e=y.map((v,i)=>v-yh[i]),yb=mean(y);
+  const SSE=e.reduce((s,v)=>s+v*v,0),SST=y.reduce((s,v)=>s+(v-yb)**2,0),SSR=SST-SSE,df=n-p,R2=SSR/SST,adj=1-(1-R2)*(n-1)/df,s=Math.sqrt(SSE/df);
+  const se=V.map((r,j)=>s*Math.sqrt(r[j])),t=b.map((v,j)=>v/se[j]),pv=t.map(v=>2*tcdf(-Math.abs(v),df)),tc=tinv(.975,df);
+  const F=(SSR/k)/(SSE/df),sigF=ibeta(df/(df+k*F),df/2,k/2);
+  const pred=x0=>{const r=[1,...x0],yv=r.reduce((s,v,j)=>s+v*b[j],0),h=r.reduce((s,v,a)=>s+v*r.reduce((q,w,c)=>q+V[a][c]*w,0),0);return{y:yv,ci:tc*s*Math.sqrt(h),pi:tc*s*Math.sqrt(1+h)}};
+  return{n,k,b,se,t,pv,lo:b.map((v,j)=>v-tc*se[j]),up:b.map((v,j)=>v+tc*se[j]),yh,e,SSE,SST,SSR,R2,adj,s,R:Math.sqrt(R2),F,sigF,df,pred}}
+
+/* ---- data ---- */
+const B10=[[100,9.3],[50,4.8],[100,8.9],[100,6.5],[50,4.2],[80,6.2],[75,7.4],[65,6],[90,7.6],[90,6.1]];
+const D300=[[100,4,10,0,9.3],[50,3,6.2,0,4.8],[100,4,9.5,0,8.9],[100,2,10.3,0,6.5],[50,2,4.7,0,4.2],[80,2,7.8,0,6.2],[75,3,7.7,1,7.4],[65,4,6.4,0,6],[90,3,8.8,0,7.6],[90,2,10,0,6.1],[50,5,5,1,7],[45,6,4.9,0,7],[85,5,8.1,1,9.6],[65,2,6.6,1,6.5],[40,6,4,1,7.2],[50,3,5.5,1,6],[75,5,7.4,1,9.9],[75,4,7.6,1,8.6],[65,3,6.8,0,4.9],[90,3,8.4,0,7.5],[95,1,8.8,0,7.2],[95,6,10.2,0,9.9],[50,1,4.6,1,5.6],[80,3,8.6,0,7.5],[90,2,8.6,1,7.8],[80,3,8.8,1,7.2],[75,3,6.9,0,7],[95,2,10,0,8.7],[90,1,9.2,1,6.4],[100,3,9.4,1,9.9],[60,1,6,0,4.1],[90,4,9.8,1,9.3],[70,5,6.8,1,9.1],[100,5,9.4,0,8.9],[40,4,4.9,0,5.4],[80,2,7.5,0,5.9],[90,4,9.4,0,8.8],[80,5,8.6,0,8.4],[95,2,8.6,1,9.4],[75,5,8,1,8.8],[40,3,3.8,1,5],[45,3,5.7,1,6.5],[75,6,7.9,0,8.7],[95,4,8.8,0,8.4],[55,2,6.5,0,7.1],[75,3,7.3,1,6.1],[55,2,5.2,0,5.2],[100,6,9.8,0,10],[50,4,5.1,0,5.1],[40,1,5.3,1,3.6],[90,4,8.2,0,8.4],[80,1,8,1,6.4],[80,3,8.7,0,6.7],[90,5,9.5,1,8.5],[60,4,7,0,5.9],[40,2,5.2,0,2.8],[70,4,6.9,1,7.9],[95,3,9.5,1,8.9],[40,5,4.2,0,6],[45,1,4.5,0,3.1],[45,5,5.7,0,6.3],[65,5,6.6,0,7.5],[85,2,9.5,0,7.2],[85,2,8.2,0,8],[75,3,8.1,0,6.8],[45,4,5.6,0,5.1],[40,1,5.4,0,3.2],[90,1,9.6,0,5.9],[100,2,9.9,0,7.8],[75,1,7.2,0,5.8],[45,1,5,0,3.8],[85,1,9.1,1,6.8],[60,2,5.6,1,5.7],[70,2,7.3,0,5.5],[85,4,8.2,1,9.2],[70,5,8.1,1,9],[85,6,8.8,0,9.3],[85,5,9.5,0,8.8],[40,5,5.1,1,7.1],[95,5,10.3,1,10.8],[45,5,4.8,1,6.9],[85,6,7.8,0,9.4],[45,2,4.9,0,3.6],[95,1,8.7,1,7.6],[65,5,6.4,1,8.5],[85,3,9,0,7.1],[40,6,4.8,1,7.1],[55,3,6.6,1,6],[45,2,4.6,1,5.3],[65,3,6.5,0,6.3],[85,5,8.1,1,10.2],[75,2,7.4,0,7.6],[40,3,5.2,1,6],[85,4,9,1,8.9],[85,1,8.1,1,7.6],[40,6,4.7,0,6.6],[55,6,5.9,1,8],[90,6,8.7,0,9.7],[85,1,8.2,0,6.2],[45,1,5.5,1,4.3],[50,2,5.5,0,4.2],[60,4,6.6,1,8],[45,2,5.7,1,5.5],[85,4,9,0,8.9],[90,1,8.4,1,7.1],[40,2,5.2,1,5.5],[80,4,8.2,1,9.3],[70,4,6.4,1,9.2],[70,2,6.9,1,6.3],[80,4,7.8,0,8.6],[100,6,10,1,11],[75,1,7.1,1,6.7],[50,3,5.3,0,5.5],[45,6,5,1,8.1],[100,6,10.1,0,10.2],[100,2,10.6,0,7.7],[80,4,7.7,0,7.2],[100,3,10.7,1,9],[100,6,10.9,0,10.4],[45,3,5.3,0,5.1],[50,4,5.5,1,6.4],[40,4,4,0,4.1],[100,3,9.3,0,8],[95,4,8.8,0,8.5],[50,2,6.2,1,3.6],[65,4,6,1,7.3],[50,6,6.3,0,6.9],[85,4,9.4,1,8.7],[90,3,9.7,0,8.8],[45,5,4.9,1,8.3],[50,6,6.2,1,9.3],[55,5,6.5,1,7.5],[45,3,4.8,1,5.7],[95,4,8.7,0,8.5],[60,6,6.8,0,7.4],[55,1,5.8,1,5.9],[85,1,8.7,1,8],[95,3,9.8,1,8.7],[55,3,6.5,1,6.1],[50,4,6.1,0,7.1],[45,6,5.5,0,6.3],[50,3,5,0,5.2],[50,5,5.4,0,6],[90,3,9.3,1,8.4],[65,4,7.6,0,7.2],[60,6,6.8,0,7.9],[40,5,3.7,0,5.2],[80,3,8,0,7],[100,1,10.6,0,6.9],[70,6,6.7,1,10.6],[90,5,9.2,0,9],[70,3,8,0,5.6],[100,3,10.8,0,8.8],[85,4,8,1,9.1],[90,6,8.2,1,11.2],[40,4,4.6,1,4.2],[85,2,8.2,0,6.3],[50,1,6.2,0,3.5],[40,5,4.6,1,7.2],[60,1,6,0,4.8],[85,5,8.4,1,7.9],[80,2,7.4,1,5.7],[45,5,4.2,0,6.2],[100,1,10.7,1,7],[100,6,9.4,1,12.2],[55,1,6.1,1,3.5],[70,2,7.5,0,5.7],[100,4,10.1,1,10],[75,2,7.2,0,6.3],[40,5,3.8,1,6.5],[80,1,7.8,1,7.4],[90,2,9.6,0,6.8],[75,2,7.5,0,5.4],[40,1,4.7,0,3.5],[50,4,6.1,1,6.5],[85,3,7.9,1,9.4],[45,3,5.6,0,4.6],[60,5,6.6,1,8.3],[80,4,8.1,1,8.5],[55,4,5.1,0,5.8],[55,5,6.2,0,6.7],[90,6,9.7,0,8.9],[40,4,4.6,1,5],[80,2,8.1,1,7.3],[40,5,5.2,1,5.9],[60,2,6.8,1,6],[90,5,8.3,1,9.9],[55,2,5.7,1,5.7],[75,3,8.1,1,5.7],[55,4,6.5,1,6.8],[65,3,7.7,1,7.6],[45,4,4.6,0,5],[85,5,9,0,11.1],[85,3,9.5,0,7.7],[65,6,6.3,1,8.5],[100,2,9.1,1,10],[40,5,4.8,1,6.1],[55,5,6,0,7],[90,6,8.6,0,10.1],[50,3,5.6,0,4.6],[65,2,6.7,0,5.5],[80,1,8,1,6.3],[70,1,8,1,6.2],[70,5,6.5,1,8.5],[95,6,8.7,1,11.5],[50,6,5,1,9.4],[90,3,8.9,1,8.5],[60,3,5.8,0,6.1],[80,1,8,0,5.3],[95,6,10.1,1,11],[85,3,8.3,0,8.4],[60,3,6.3,0,6.2],[45,5,5.3,0,5],[85,2,9.2,0,5.7],[85,3,7.9,1,6.8],[50,4,5,0,4.5],[85,5,9.4,0,8.9],[75,2,7.4,0,5.9],[65,6,7.1,0,7.1],[40,3,4.3,0,3.1],[95,6,9,0,9.7],[90,3,8.3,1,9.6],[95,4,9,1,9.8],[55,2,6.3,1,5.5],[40,4,4,1,6.4],[70,5,7,0,7.7],[50,5,4.6,0,6.1],[45,2,4.9,1,4.8],[65,2,6.2,1,6.5],[65,1,7.3,1,5.7],[75,2,8.3,0,5.3],[100,6,9.6,0,10.6],[85,6,7.9,1,9.2],[95,3,9.3,1,9],[75,4,8,1,9.1],[60,1,6.4,1,5.2],[85,2,8.4,1,7.9],[95,3,8.9,1,9.9],[45,4,4.3,0,5.7],[45,2,4.2,0,3.9],[90,6,9.2,0,9.1],[60,5,6,1,8.3],[60,5,7.2,1,7.2],[80,4,8.8,1,8.5],[45,3,4.2,0,5.6],[100,5,9.7,1,11.7],[45,3,4.2,0,4.9],[55,3,6,1,6.4],[65,2,7,0,6.8],[70,6,6.9,1,10.3],[55,5,5.1,1,8.8],[90,3,8.3,1,8.8],[100,4,10.8,0,9.5],[75,4,8.1,1,8.7],[75,5,8,1,8.9],[65,6,6.2,1,7.5],[75,2,7.2,0,5.8],[75,4,8,1,8.2],[55,2,5.2,1,5.8],[60,5,5.8,1,8],[95,3,10.2,1,9],[85,2,8.1,1,7.4],[70,4,6.7,0,7],[100,5,10.6,1,10.3],[100,4,9.8,1,9.2],[90,4,8.9,0,8.5],[70,6,7.4,0,8.9],[95,6,9.8,1,12.3],[40,3,4.2,1,5.7],[100,2,9.1,1,9.4],[60,1,6.1,0,4],[40,5,5.3,1,7.9],[60,1,5.9,1,5.7],[100,6,10.4,1,11.2],[95,6,9.5,1,11.3],[55,1,5.8,0,3.4],[50,2,5.8,0,4.5],[90,3,9.8,1,8.4],[65,4,6.4,1,8.8],[45,1,4.5,0,3.7],[45,1,5.2,1,4.7],[80,5,8,0,8.3],[80,1,7.6,1,7.1],[85,6,9.2,1,11.3],[65,3,5.9,0,6.1],[90,1,9,0,8],[65,3,7.2,1,7.3],[90,2,9.6,0,7.2],[40,5,3.7,1,7.6],[85,2,8.5,1,7.8],[75,2,8.5,0,6.5],[70,2,7.9,0,6.1],[75,4,7,0,7.2],[70,6,7.5,0,8.9],[95,6,9.2,1,10.9],[50,4,4.7,1,7.2],[50,1,4.8,0,3.5],[85,2,8.1,1,8],[100,2,9.4,0,7.8],[65,6,6.8,1,10]]; /* [Miles, Deliveries, Gas, Highway, Time] */
+const bx=B10.map(r=>r[0]),by=B10.map(r=>r[1]);
+const M1=ols([bx],by);const XB=mean(bx),YB=mean(by);
+const col=i=>D300.map(r=>r[i]);
+const MI=col(0),DE=col(1),GA=col(2),HW=col(3),TI=col(4);
+const MM=ols([MI],TI),M2=ols([MI,DE],TI),MG=ols([MI,GA,DE],TI),MH=ols([MI,DE,HW],TI);
+const DELC=["#c7d2fe","#a5b4fc","#818cf8","#6366f1","#4338ca","#1e1b4b"];
+const jit=rng(77);const JX=D300.map(()=>(jit()-.5)*2.6),JY=D300.map(()=>(jit()-.5)*0.08);
+
+/* generic scatter frame */
+function frame(host,W,H,xd,yd,o){o=o||{};const s=svgIn(host,W,H),L=o.l||52,R=o.r||14,Tp=o.t||12,B=o.b||46;
+  const x=lin(xd[0],xd[1],L,W-R),y=lin(yd[0],yd[1],H-B,Tp);const g=mk("g",{},s);
+  yAxis(g,y,niceTicks(yd[0],yd[1],o.ny||5),L,W-R,{title:o.yt,f:o.yf,fs:11.5});xAxis(g,x,niceTicks(xd[0],xd[1],o.nx||6),H-B,Tp,{title:o.xt,fs:11.5});
+  return{s,x,y,W,H,L,R,Tp,B}}
+
+/* ---- title floaters ---- */
+function floaters(id,cards){const host=$(id);if(!host)return;cards.forEach(([l,t,lbl,w,draw])=>{const d=document.createElement("div");d.className="fc";d.style.left=l+"px";d.style.top=t+"px";d.style.width=w+"px";d.innerHTML=`<b>${lbl}</b><div></div>`;host.appendChild(d);draw(d.lastChild)})}
+const mSc=el=>{const s=svgIn(el,200,110),x=lin(45,105,8,194),y=lin(3.5,10,104,6);mk("line",{x1:x(45),y1:y(1.2739+.0678*45),x2:x(105),y2:y(1.2739+.0678*105),stroke:"#4f46e5","stroke-width":2.5},s);B10.forEach(([a,b])=>{mk("line",{x1:x(a),x2:x(a),y1:y(b),y2:y(1.2739+.0678*a),stroke:"#ea580c","stroke-width":1.4,"stroke-dasharray":"3 2"},s);mk("circle",{cx:x(a),cy:y(b),r:4,fill:"#2563eb"},s)})};
+const mEq=el=>{el.innerHTML=`<div style="font:700 16px var(--mono);color:#0f172a;line-height:1.5">ŷ = 1.2739<br><span style="color:#ea580c">+ 0.0678</span> Miles</div>`};
+const mR2=el=>{el.innerHTML=`<div style="font:800 30px var(--sans);color:#7c3aed">R² = 0.66</div><div style="display:flex;height:10px;border-radius:5px;overflow:hidden;margin-top:4px"><i style="flex:66;background:#7c3aed"></i><i style="flex:34;background:#fdba74"></i></div>`};
+const mPl=el=>{const s=svgIn(el,200,110),x=lin(40,100,8,194),y=lin(2,11.5,104,6);[1,3,5].forEach((d,i)=>mk("line",{x1:x(40),x2:x(100),y1:y(M2.b[0]+M2.b[1]*40+M2.b[2]*d),y2:y(M2.b[0]+M2.b[1]*100+M2.b[2]*d),stroke:DELC[i*2+1],"stroke-width":3},s));T(s,10,16,"5 deliveries",{"font-size":10,fill:"#4338ca","font-weight":700});T(s,194,100,"1 delivery",{"font-size":10,fill:"#6366f1","font-weight":700,"text-anchor":"end"})};
+const mAdj=el=>{el.innerHTML=`<div style="font:700 14px var(--mono);color:#0f172a;line-height:1.6">R² 0.8173 → 0.8184<br><span style="color:#e11d48">worth it?</span></div>`};
+floaters("titleViz7",[[10,0,"Least squares line",230,mSc],[240,150,"The equation",180,mEq],[20,250,"Model fit",200,mR2],[230,330,"Add deliveries",210,mPl]]);
+floaters("partbViz7",[[10,0,"One line per delivery count",230,mPl],[230,170,"Worth adding?",170,mAdj],[20,300,"Model fit",200,mR2]]);
+
+/* ---- 4 · warm-up ---- */
+(function(){$("wuTab").innerHTML=`<thead><tr><th>Route</th><th class="n">Miles (x)</th><th class="n">Time, h (y)</th></tr></thead><tbody>${B10.map((r,i)=>`<tr><td>${i+1}</td><td class="n">${r[0]}</td><td class="n">${r[1].toFixed(1)}</td></tr>`).join("")}</tbody>`;
+  const v=[0,0,0,0],L=["Under 6 h","6–7 h","7–8 h","More than 8 h"];
+  document.querySelectorAll("#wuPoll button").forEach(b=>b.onclick=()=>{v[+b.dataset.k]++;const n=v.reduce((a,c)=>a+c,0);
+    $("wuOut").innerHTML=v.map((c,i)=>`<div style="display:grid;grid-template-columns:110px 1fr 40px;gap:8px;align-items:center;font-size:13.5px"><span>${L[i]}</span><span style="height:12px;border-radius:6px;background:#e2e8f0;overflow:hidden"><i style="display:block;height:100%;width:${c/n*100}%;background:#2563eb"></i></span><b>${c}</b></div>`).join("")+`<div style="font-size:12.5px;margin-top:6px;color:#64748b">${n} vote${n>1?"s":""}. The regression answer comes on slide 10.</div>`})})();
+
+/* ---- 5 · anatomy + y/x game ---- */
+(function(){const A=[["ŷ","“y-hat”: the <b>predicted</b> (estimated) value of the dependent variable, e.g. predicted travel time."],["=","The line turns any x into a prediction."],["b₀","<b>Intercept</b>: the value of ŷ when x = 0. Estimates the population β₀."],["+","Start at b₀, then add the effect of x."],["b₁","<b>Slope</b>: change in ŷ for each one-unit increase in x. Estimates the population β₁."],["x","The <b>independent variable</b> (predictor), e.g. miles travelled."]];
+  const sp=[...document.querySelectorAll("#anat7 span")];sp.forEach(s=>s.onclick=()=>{sp.forEach(z=>z.classList.toggle("on",z===s));const [a,b]=A[+s.dataset.k];$("anat7Out").innerHTML=`<div class="big">${a}</div><p style="margin:0">${b}<br><span style="font-size:13.5px;color:#64748b">Population model: y = β₀ + β₁x + ε. We never see β₀, β₁; the sample gives estimates b₀, b₁.</span></p>`});
+  const O=["y (dependent)","x (independent)"];
+  cardGame("yxGame","yxScore",[
+    ["Predict a café’s daily sales from the temperature: <b>daily sales</b>",O[0],O,"Sales is the outcome we want to predict."],
+    ["Same study: <b>temperature</b>",O[1],O,"Temperature is used to predict sales."],
+    ["Explain house prices using floor area: <b>floor area</b>",O[1],O,"Floor area explains the price."],
+    ["Estimate overtime hours from orders received: <b>overtime hours</b>",O[0],O,"Overtime depends on orders."],
+    ["Butler Trucking: <b>miles travelled</b>",O[1],O,"Miles is the predictor of travel time."],
+    ["Does an exam score depend on hours studied? <b>exam score</b>",O[0],O,"“Depends on” points to the dependent variable."]],6)})();
+
+/* ---- 6 · scatter ---- */
+(function(){function draw(){const f=frame($("scChart"),620,370,[40,110],[3,10],{xt:"Miles travelled (x)",yt:"Travel time, hours (y)"});const {s,x,y}=f;
+  if(on("scMean")){mk("line",{x1:x(40),x2:x(110),y1:y(YB),y2:y(YB),stroke:"#64748b","stroke-width":1.6,"stroke-dasharray":"6 4"},s);T(s,x(108),y(YB)-6,"ȳ = 6.7 h",{"text-anchor":"end","font-weight":700,fill:"#475569"})}
+  if(on("scLine")){mk("line",{x1:x(42),x2:x(108),y1:y(M1.b[0]+M1.b[1]*42),y2:y(M1.b[0]+M1.b[1]*108),stroke:"#4f46e5","stroke-width":3},s);T(s,x(46),y(9.5),"a straight line captures the trend",{fill:"#4f46e5","font-weight":700})}
+  B10.forEach(([a,b],i)=>{const c=mk("circle",{cx:x(a),cy:y(b),r:8,fill:"#2563eb",stroke:"#fff","stroke-width":2},s);hov(c,()=>`<b>Route ${i+1}</b><br>${a} miles · ${b} hours`)})}
+  tg("scLine",draw);tg("scMean",draw);draw()})();
+
+/* ---- 7 · draw your own line ---- */
+(function(){let best=Infinity;const B0=slider("lsB0",v=>v.toFixed(2),draw),B1=slider("lsB1",v=>v.toFixed(4),draw);
+  B0.el.step="0.01";B1.el.step="0.0001";
+  function draw(){const b0=B0.v,b1=B1.v;const f=frame($("lsChart"),640,430,[40,110],[0,12],{xt:"Miles (x)",yt:"Time, hours (y)"});const {s,x,y}=f;
+    let sse=0;const sq=on("lsSq");
+    B10.forEach(([a,b])=>{const yh=b0+b1*a,e=b-yh;sse+=e*e;const py=y(b),ph=y(yh),side=Math.abs(py-ph);
+      if(sq)mk("rect",{x:x(a)+2,y:Math.min(py,ph),width:side,height:side,fill:"#fb923c","fill-opacity":.22,stroke:"#ea580c","stroke-width":1},s);
+      mk("line",{x1:x(a),x2:x(a),y1:py,y2:ph,stroke:"#ea580c","stroke-width":2},s)});
+    mk("line",{x1:x(40),x2:x(110),y1:y(b0+b1*40),y2:y(b0+b1*110),stroke:"#4f46e5","stroke-width":3},s);
+    mk("path",{d:`M${x(XB)-7},${y(YB)}h14M${x(XB)},${y(YB)-7}v14`,stroke:"#0f172a","stroke-width":2},s);T(s,x(XB)+8,y(YB)+16,"(x̄, ȳ) = (80, 6.7)",{"font-size":11,fill:"#334155","font-weight":700});
+    B10.forEach(([a,b])=>mk("circle",{cx:x(a),cy:y(b),r:6,fill:"#2563eb",stroke:"#fff","stroke-width":1.5},s));
+    best=Math.min(best,sse);$("lsSSE").textContent=sse.toFixed(2);$("lsBestSoFar").textContent=best.toFixed(2);
+    const gap=sse-M1.SSE;$("lsMsg").innerHTML=gap<0.02?"🎉 <b>That is the least squares line.</b> No other line has smaller SSE.":gap<1?"Very close! Tip: the best line passes through (x̄, ȳ).":gap<5?"Getting there. Watch the total area of the squares.":"Large squares = big errors. Each error counts <b>squared</b>."}
+  $("lsBest").onclick=()=>{B0.v=M1.b[0];B1.v=M1.b[1];draw()};$("lsReset").onclick=()=>{B0.v=4;B1.v=0.03;best=Infinity;draw()};tg("lsSq",draw);draw()})();
+
+/* ---- 8 · step table ---- */
+(function(){let st=0;const rows=B10.map(([a,b])=>[a,b,a-XB,b-YB,(a-XB)*(b-YB),(a-XB)**2]);const S1=rows.reduce((s,r)=>s+r[4],0),S2=rows.reduce((s,r)=>s+r[5],0);
+  const vis=[2,4,5,6,6,6];
+  const txt=[null,
+    ["1 · Averages","x̄ = 800/10 = <b>80 miles</b>, ȳ = 67/10 = <b>6.7 hours</b>. Then each route’s distance from the average: x − x̄ and y − ȳ."],
+    ["2 · Multiply the deviations","(x − x̄)(y − ȳ) is positive when a route is long <b>and</b> slow (or short and fast). Sum = <b>"+S1.toFixed(0)+"</b>."],
+    ["3 · Square the x deviations","(x − x̄)² measures how spread out the miles are. Sum = <b>"+S2.toFixed(0)+"</b>."],
+    ["4 · Slope","b₁ = "+S1.toFixed(0)+" / "+S2.toFixed(0)+" = <b>"+f4(S1/S2)+"</b> hours per mile."],
+    ["5 · Intercept","b₀ = ȳ − b₁x̄ = 6.7 − "+f4(S1/S2)+" × 80 = <b>"+f4(YB-S1/S2*XB)+"</b>. Same as Excel: ŷ = 1.2739 + 0.0678x."]];
+  function draw(){const v=vis[st];const hd=["Route","x","y","x − x̄","y − ȳ","(x − x̄)(y − ȳ)","(x − x̄)²"];
+    const c=(j,h)=>`class="n${j>v?" dim":""}${(st===2&&j===5)||(st===3&&j===6)||(st>=4&&(j===5||j===6))?" hl":""}"`;
+    $("lsTab").innerHTML=`<thead><tr>${hd.map((h,j)=>`<th ${c(j)}>${h}</th>`).join("")}</tr></thead><tbody>${rows.map((r,i)=>`<tr><td>${i+1}</td>${r.map((q,j)=>`<td ${c(j+1)}>${j<2?q:f2(q).replace(".00","")}</td>`).join("")}</tr>`).join("")}
+      <tr class="tot"><td>Σ</td><td class="n">800</td><td class="n">67</td><td ${c(3)}>0</td><td ${c(4)}>0</td><td ${c(5)}>${S1.toFixed(0)}</td><td ${c(6)}>${S2.toFixed(0)}</td></tr></tbody>`;
+    $("lsStepN").textContent=`step ${st} / 5`;if(st)$("lsStepOut").innerHTML=`<h3>${txt[st][0]}</h3><p style="margin:0">${txt[st][1]}</p>`;else $("lsStepOut").innerHTML=`<h3>Five steps</h3><p style="margin:0">Press <b>Next step</b>. You never do this by hand in practice, but seeing it once shows what “least squares” means.</p>`}
+  $("lsStep").onclick=()=>{if(st<5)st++;draw()};$("lsStepReset").onclick=()=>{st=0;draw()};draw()})();
+
+/* ---- 9 · slope slider ---- */
+(function(){const S=slider("slM",v=>v,()=>{const d=S.v*M1.b[1];$("slOut").innerHTML=`<b>+${S.v} mile${S.v>1?"s":""}</b> → ${S.v} × 0.0678 = <b>+${d.toFixed(3)} h</b> ≈ <b>${Math.round(d*60)} minutes</b> more, on average.`});S.paint()})();
+
+/* ---- 10 · predict ---- */
+(function(){const X=slider("prX",v=>v,draw);
+  function draw(){const xv=X.v,yv=M1.b[0]+M1.b[1]*xv;const f=frame($("prChart"),640,420,[0,200],[0,16],{xt:"Miles (x)",yt:"Time, hours"});const {s,x,y,H,B}=f;
+    mk("rect",{x:x(50),y:f.Tp,width:x(100)-x(50),height:H-B-f.Tp,fill:"#ccfbf1","fill-opacity":.7},s);T(s,x(75),f.Tp+16,"experimental region",{"text-anchor":"middle","font-weight":700,fill:"#0f766e"});
+    mk("line",{x1:x(0),x2:x(50),y1:y(M1.b[0]),y2:y(M1.b[0]+M1.b[1]*50),stroke:"#94a3b8","stroke-width":2.5,"stroke-dasharray":"6 5"},s);
+    mk("line",{x1:x(100),x2:x(200),y1:y(M1.b[0]+M1.b[1]*100),y2:y(M1.b[0]+M1.b[1]*200),stroke:"#94a3b8","stroke-width":2.5,"stroke-dasharray":"6 5"},s);
+    mk("line",{x1:x(50),x2:x(100),y1:y(M1.b[0]+M1.b[1]*50),y2:y(M1.b[0]+M1.b[1]*100),stroke:"#0d9488","stroke-width":3.5},s);
+    B10.forEach(([a,b])=>mk("circle",{cx:x(a),cy:y(b),r:5,fill:"#2563eb","fill-opacity":.7},s));
+    const inR=xv>=50&&xv<=100,cc=inR?"#0d9488":"#e11d48";
+    mk("line",{x1:x(xv),x2:x(xv),y1:y(0),y2:y(yv),stroke:cc,"stroke-width":1.5,"stroke-dasharray":"4 3"},s);mk("line",{x1:x(0),x2:x(xv),y1:y(yv),y2:y(yv),stroke:cc,"stroke-width":1.5,"stroke-dasharray":"4 3"},s);
+    mk("circle",{cx:x(xv),cy:y(yv),r:9,fill:cc,stroke:"#fff","stroke-width":2.5},s);
+    $("prEq").textContent=`ŷ = 1.2739 + 0.0678 × ${xv}`;$("prY").textContent=yv.toFixed(2)+" h";
+    $("prOut").innerHTML=inR?`✅ ${xv} miles is inside 50–100. Predicted time ≈ <b>${hm(yv)}</b>.`:`⚠️ <b>Extrapolation.</b> ${xv} miles is outside the data. ${xv===0?"A 0-mile route is not a real job, so b₀ is not a trustworthy time.":xv>100?"Long routes may need breaks or overnight stops, so the line may not hold.":"Very short routes may behave differently."}`}
+  X.paint()})();
+
+/* ---- 11 · residuals ---- */
+(function(){let sel=0;function draw(){const r=M1;
+  $("rsTab").innerHTML=`<thead><tr><th>Route</th><th class="n">x</th><th class="n">y</th><th class="n">ŷ</th><th class="n">e = y − ŷ</th><th class="n">e²</th></tr></thead><tbody>${B10.map(([a,b],i)=>`<tr data-i="${i}" class="${i===sel?"sel":""}"><td>${i+1}</td><td class="n">${a}</td><td class="n">${b}</td><td class="n">${f4(r.yh[i])}</td><td class="n ${r.e[i]>0?"pos":"neg"}">${r.e[i]>0?"+":""}${f4(r.e[i])}</td><td class="n">${f4(r.e[i]**2)}</td></tr>`).join("")}
+    <tr class="tot"><td colspan="4">Σ</td><td class="n">0.0000</td><td class="n">${f4(r.SSE)}</td></tr></tbody>`;$("rsTab").classList.add("rows");
+  $("rsTab").querySelectorAll("tbody tr[data-i]").forEach(t=>t.onclick=()=>{sel=+t.dataset.i;draw()});
+  const f=frame($("rsChart"),520,250,[40,110],[3,10],{xt:"Miles",yt:"Hours",b:40});const {s,x,y}=f;
+  mk("line",{x1:x(40),x2:x(110),y1:y(r.b[0]+r.b[1]*40),y2:y(r.b[0]+r.b[1]*110),stroke:"#0d9488","stroke-width":2.5},s);
+  B10.forEach(([a,b],i)=>{if(i===sel)mk("line",{x1:x(a),x2:x(a),y1:y(b),y2:y(r.yh[i]),stroke:"#ea580c","stroke-width":3},s);
+    const c=mk("circle",{cx:x(a),cy:y(b),r:i===sel?8:5.5,fill:i===sel?"#ea580c":"#2563eb",stroke:"#fff","stroke-width":1.5},s);c.style.cursor="pointer";c.onclick=()=>{sel=i;draw()}});
+  const e=r.e[sel];$("rsOut").innerHTML=`<b>Route ${sel+1}</b>: ${B10[sel][0]} miles took ${B10[sel][1]} h; the line predicts ${f2(r.yh[sel])} h, so e = <b>${e>0?"+":""}${f2(e)} h</b> (${Math.abs(Math.round(e*60))} min ${e>0?"slower":"faster"} than predicted).`}
+  draw()})();
+
+/* ---- 12 · SST = SSR + SSE ---- */
+(function(){let sel=0;function draw(){const r=M1;const f=frame($("ssChart"),620,400,[40,110],[3,10],{xt:"Miles (x)",yt:"Time, hours (y)"});const {s,x,y}=f;
+  mk("line",{x1:x(40),x2:x(110),y1:y(YB),y2:y(YB),stroke:"#64748b","stroke-width":1.5,"stroke-dasharray":"6 4"},s);T(s,x(109),y(YB)+16,"ȳ = 6.7",{"text-anchor":"end",fill:"#475569","font-weight":700});
+  mk("line",{x1:x(40),x2:x(110),y1:y(r.b[0]+r.b[1]*40),y2:y(r.b[0]+r.b[1]*110),stroke:"#7c3aed","stroke-width":2.5},s);
+  const [a,b]=B10[sel],yh=r.yh[sel],X0=x(a);
+  mk("line",{x1:X0-9,x2:X0-9,y1:y(b),y2:y(YB),stroke:"#475569","stroke-width":4},s);
+  mk("line",{x1:X0+9,x2:X0+9,y1:y(yh),y2:y(YB),stroke:"#7c3aed","stroke-width":4},s);
+  mk("line",{x1:X0+9,x2:X0+9,y1:y(b),y2:y(yh),stroke:"#ea580c","stroke-width":4},s);
+  B10.forEach(([p,q],i)=>{const c=mk("circle",{cx:x(p),cy:y(q),r:i===sel?8:6,fill:i===sel?"#0f172a":"#2563eb",stroke:"#fff","stroke-width":1.5},s);c.style.cursor="pointer";c.onclick=()=>{sel=i;draw()}});
+  $("ssOut").innerHTML=`<b>Route ${sel+1}</b> (${a} mi, ${b} h): <span style="color:#475569">y − ȳ = ${f2(b-YB)}</span> = <span style="color:#7c3aed">(ŷ − ȳ) ${f2(yh-YB)}</span> + <span style="color:#ea580c">(y − ŷ) ${f2(b-yh)}</span>. Square these for every route and add them up:`;
+  const bs=svgIn($("ssBar"),440,92),xx=lin(0,24,8,432);
+  mk("path",{d:rbar(xx(0),8,xx(r.SST)-xx(0),26,"r"),fill:"#64748b"},bs);T(bs,xx(0)+8,26,"SST = "+f2(r.SST),{fill:"#fff","font-weight":800,"font-size":13});
+  mk("path",{d:rbar(xx(0),46,xx(r.SSR)-xx(0),26,"n"),fill:"#7c3aed"},bs);T(bs,xx(0)+8,64,"SSR = "+f2(r.SSR),{fill:"#fff","font-weight":800,"font-size":13});
+  mk("path",{d:rbar(xx(r.SSR)+2,46,xx(r.SST)-xx(r.SSR)-2,26,"r"),fill:"#ea580c"},bs);T(bs,xx(r.SSR)+10,64,"SSE = "+f2(r.SSE),{fill:"#fff","font-weight":800,"font-size":13});
+  T(bs,8,88,"23.90 = 15.87 + 8.03 → explained share SSR/SST = 0.6641",{"font-size":12,fill:"#334155","font-weight":700})}
+  draw()})();
+
+/* ---- 13 · R² explorer ---- */
+(function(){let seed=13;const N=slider("r2N",v=>v.toFixed(2),draw);$("r2New").onclick=()=>{seed++;draw()};
+  function draw(){const r=rng(seed),xs=[],ys=[];for(let i=0;i<40;i++){const a=40+r()*60;xs.push(a);ys.push(1.27+0.0678*a+N.v*gauss(r))}
+    const m=ols([xs],ys);const f=frame($("r2Chart"),620,300,[40,100],[0,14],{xt:"Miles",yt:"Hours",b:40});const {s,x,y}=f;
+    mk("line",{x1:x(40),x2:x(100),y1:y(m.b[0]+m.b[1]*40),y2:y(m.b[0]+m.b[1]*100),stroke:"#7c3aed","stroke-width":2.5},s);
+    xs.forEach((a,i)=>mk("circle",{cx:x(a),cy:y(Math.max(0,Math.min(14,ys[i]))),r:4.5,fill:"#2563eb","fill-opacity":.75},s));
+    T(s,x(42),y(13),"R² = "+m.R2.toFixed(2),{"font-size":22,"font-weight":800,fill:"#7c3aed"});
+    $("r2Out").innerHTML=m.R2>.8?`Points hug the line: <b>${Math.round(m.R2*100)}%</b> of the variation is explained. Predictions are tight.`:m.R2>.4?`A clear trend with scatter: <b>${Math.round(m.R2*100)}%</b> explained. Useful, but individual predictions miss.`:`Mostly scatter: only <b>${Math.round(m.R2*100)}%</b> explained. Miles alone is a weak predictor here.`}
+  N.paint()})();
+
+/* ---- 14 · Excel functions ---- */
+(function(){const r=B10.length,mx=XB,my=YB;let sxy=0,sxx=0,syy=0;B10.forEach(([a,b])=>{sxy+=(a-mx)*(b-my);sxx+=(a-mx)**2;syy+=(b-my)**2});
+  const R=[["Slope b₁","=SLOPE(C2:C11,B2:B11)",f4(sxy/sxx)],["Intercept b₀","=INTERCEPT(C2:C11,B2:B11)",f4(M1.b[0])],["R²","=RSQ(C2:C11,B2:B11)",f4(M1.R2)],["r","=CORREL(B2:B11,C2:C11)",f4(sxy/Math.sqrt(sxx*syy))],["ŷ at 85 mi","=FORECAST.LINEAR(85,C2:C11,B2:B11)",f4(M1.b[0]+M1.b[1]*85)],["Std error","=STEYX(C2:C11,B2:B11)",f4(M1.s)]];
+  $("xlFn").innerHTML=R.map(([a,b,c])=>`<tr><td class="f" title="${a}">${b}</td><td class="v">${c}</td></tr>`).join("")})();
+
+/* ---- 18 · 300 routes ---- */
+(function(){let mode="none";function draw(){const f=frame($("mxChart"),640,390,[35,105],[2,13],{xt:"Miles",yt:"Time, hours"});const {s,x,y}=f;
+  D300.forEach((r,i)=>mk("circle",{cx:x(r[0]+JX[i]),cy:y(r[4]+JY[i]),r:3.6,fill:mode==="del"?DELC[r[1]-1]:"#2563eb","fill-opacity":mode==="del"?.9:.45,stroke:mode==="del"?"#fff":"none","stroke-width":.6},s));
+  mk("line",{x1:x(38),x2:x(102),y1:y(MM.b[0]+MM.b[1]*38),y2:y(MM.b[0]+MM.b[1]*102),stroke:"#0f172a","stroke-width":2.5},s);T(s,x(40),y(12.3),"Miles-only line · R² = "+MM.R2.toFixed(4),{"font-weight":700,fill:"#0f172a"});
+  $("mxLeg").innerHTML=mode==="del"?DELC.map((c,i)=>`<span><i style="background:${c}"></i>${i+1} deliver${i?"ies":"y"}</span>`).join(""):"<span style='color:#64748b;font-weight:500'>Dots are slightly jittered so overlapping routes stay visible.</span>"}
+  seg("mxCol",d=>{mode=d.k;draw()});draw()})();
+
+/* ---- 19 · route builder ---- */
+(function(){const Mv=slider("rbM",v=>v,draw),Dv=slider("rbD",v=>v,draw);
+  function draw(){const b=M2.b,p0=b[0],p1=b[1]*Mv.v,p2=b[2]*Dv.v,tot=p0+p1+p2;const s=svgIn($("rbChart"),520,120),x=lin(0,12,10,510);
+    const parts=[[p0,"#94a3b8","b₀"],[p1,"#2563eb","miles"],[p2,"#ea580c","deliv."]];let acc=0;
+    parts.forEach(([v,c,l],i)=>{mk("path",{d:rbar(x(acc),20,x(acc+v)-x(acc)-1.5,40,i===2?"r":"n"),fill:c},s);if(v>0.9)T(s,x(acc+v/2),45,l+" "+v.toFixed(2),{"text-anchor":"middle",fill:"#fff","font-weight":800,"font-size":12});acc+=v});
+    niceTicks(0,12,6).forEach(v=>{T(s,x(v),80,v+" h",{"text-anchor":"middle","font-size":11})});
+    $("rbOut").innerHTML=`ŷ = 0.1273 + 0.0672(${Mv.v}) + 0.6900(${Dv.v}) = <b>${tot.toFixed(2)} h</b> ≈ ${hm(tot)}. Try +1 delivery: the bar grows by 0.69 h whatever the miles.`}
+  Mv.paint()})();
+
+/* ---- 20 · plane slices ---- */
+(function(){let foc=0;function draw(){const f=frame($("plChart"),660,370,[35,105],[2,13],{xt:"Miles",yt:"Time, hours"});const {s,x,y}=f;const b=M2.b;
+  D300.forEach((r,i)=>{const d=r[1];mk("circle",{cx:x(r[0]+JX[i]),cy:y(r[4]+JY[i]),r:3.3,fill:DELC[d-1],"fill-opacity":foc&&foc!==d?.08:.85},s)});
+  for(let d=1;d<=6;d++){const o=foc&&foc!==d?.12:1;mk("line",{x1:x(38),x2:x(102),y1:y(b[0]+b[1]*38+b[2]*d),y2:y(b[0]+b[1]*102+b[2]*d),stroke:DELC[d-1],"stroke-width":foc===d?4.5:3,opacity:o},s);
+    T(s,x(103),y(b[0]+b[1]*102+b[2]*d)+4,d+"",{"font-weight":800,fill:DELC[Math.max(d-1,2)],opacity:o})}
+  $("plLeg").innerHTML=`<span class="lg ${foc===0?"":"off"}" data-d="0">All</span>`+DELC.map((c,i)=>`<span class="lg ${foc&&foc!==i+1?"off":""}" data-d="${i+1}"><i style="background:${c}"></i>${i+1} deliver${i?"ies":"y"}</span>`).join("");
+  $("plLeg").querySelectorAll(".lg").forEach(l=>l.onclick=()=>{foc=+l.dataset.d;draw()})}
+  draw()})();
+
+/* ---- 21 · Excel output replica ---- */
+(function(){let which="s",act="";
+  function draw(){const m=which==="s"?M1:M2,names=which==="s"?["Intercept","Miles"]:["Intercept","Miles","Deliveries"],k=m.k;
+    const K=(key,v,cls)=>`<td class="${cls||"k"}${act===key?" on":""}" data-key="${key}">${v}</td>`;
+    $("xoBox").innerHTML=`<div style="font-size:13px;font-weight:700">SUMMARY OUTPUT</div><div class="grid2"><div><h5>Regression Statistics</h5><table>
+      <tr><td>Multiple R</td>${K("R",f4(m.R),"e")}</tr><tr><td>R Square</td>${K("R2",f4(m.R2))}</tr><tr><td>Adjusted R Square</td>${K("adj",f4(m.adj))}</tr><tr><td>Standard Error</td>${K("se",f4(m.s))}</tr><tr><td>Observations</td>${K("n",m.n)}</tr></table></div>
+      <div><h5>ANOVA</h5><table><tr class="h"><td></td><td>df</td><td>SS</td><td>MS</td><td>F</td><td>Significance F</td></tr>
+      <tr><td>Regression</td>${K("df",k,"e")}${K("ss",f4(m.SSR))}${K("ms",f4(m.SSR/k),"e")}${K("F",f3(m.F),"e")}${K("F",fpx(m.sigF),"e")}</tr>
+      <tr><td>Residual</td>${K("df",m.df,"e")}${K("ss",f4(m.SSE))}${K("ms",f4(m.SSE/m.df),"e")}<td></td><td></td></tr>
+      <tr><td>Total</td>${K("df",m.n-1,"e")}${K("ss",f4(m.SST))}<td></td><td></td><td></td></tr></table></div></div>
+      <table style="margin-top:8px"><tr class="h"><td></td><td>Coefficients</td><td>Standard Error</td><td>t Stat</td><td>P-value</td><td>Lower 95%</td><td>Upper 95%</td></tr>
+      ${names.map((nm,j)=>`<tr><td>${nm}</td>${K("coef-"+j,f4(m.b[j]))}${K("sec-"+j,f4(m.se[j]),"e")}${K("t-"+j,f3(m.t[j]),"e")}${K("p-"+j,fpx(m.pv[j]),"e")}${K("ci-"+j,f4(m.lo[j]),"e")}${K("ci-"+j,f4(m.up[j]),"e")}</tr>`).join("")}</table>
+      <div style="font-size:12px;color:#64748b;margin-top:6px"><span style="background:#ecfdf5;border:1px solid #86efac;border-radius:4px;padding:0 5px">green</span> = syllabus focus · <span style="background:#fffbeb;border:1px solid #fde68a;border-radius:4px;padding:0 5px">amber</span> = enrichment</div>`;
+    $("xoBox").querySelectorAll("td[data-key]").forEach(td=>td.onclick=()=>{act=td.dataset.key;const kk=act.includes("-")?act.split("-")[0]:act,j=act.includes("-")?+act.split("-")[1]:0;
+      const d=infoKey(m,kk,j,names);$("xoOut").innerHTML=`<h3>${d[0]}</h3><p style="margin:0">${d[1]}</p>`;draw()})}
+  function infoKey(m,kk,j,names){const nm=names[j];const n=m.n,k=m.k;
+    const D={R:["Multiple R",`${f4(m.R)}: the correlation between actual y and predicted ŷ. In simple regression it equals |r|. Rarely reported to managers.`],
+      R2:["R Square",`<b>${f4(m.R2)}</b>: ${(m.R2*100).toFixed(1)}% of the variation in travel time is explained by ${k===1?"miles":"miles and deliveries"}. = SSR/SST = ${f2(m.SSR)}/${f2(m.SST)}.`],
+      adj:["Adjusted R Square",`<b>${f4(m.adj)}</b>: R² adjusted for the number of x’s (k = ${k}) and n. Use it to compare models with different numbers of variables.`],
+      se:["Standard Error",`<b>${f4(m.s)} h</b> ≈ ${Math.round(m.s*60)} min: the typical size of a residual, √(SSE/(n − k − 1)). Smaller is better. (Not the same as the coefficients’ standard errors below.)`],
+      n:["Observations",`n = <b>${n}</b> routes in the sample.`],
+      ss:["SS column",`Regression SS = <b>SSR ${f2(m.SSR)}</b>, Residual SS = <b>SSE ${f2(m.SSE)}</b>, Total SS = <b>SST ${f2(m.SST)}</b>. Check: SSR + SSE = SST, and R² = SSR/SST.`],
+      df:["df column",`<span class="pill">enrichment</span> Regression df = k = ${k}; Residual df = n − k − 1 = ${m.df}; Total df = n − 1 = ${n-1}.`],
+      ms:["MS column",`<span class="pill">enrichment</span> Mean square = SS/df. MS Residual = ${f4(m.SSE/m.df)}; its square root is the Standard Error.`],
+      F:["F and Significance F",`<span class="pill">enrichment</span> Tests whether the model as a whole explains anything. Significance F = ${fpx(m.sigF)} &lt; 0.05 → the model is useful overall.`],
+      coef:[`Coefficient · ${nm}`,j===0?`b₀ = <b>${f4(m.b[0])}</b>, the intercept. ${k===1?"Predicted hours at 0 miles (outside the data), so not interpreted.":"Predicted hours at 0 miles and 0 deliveries: not a real route, so not interpreted."}`:`<b>${f4(m.b[j])}</b>: each extra ${nm==="Miles"?"mile":"delivery"} adds about ${f4(m.b[j])} h ≈ ${Math.round(m.b[j]*60)} min to mean travel time${k>1?", <b>holding the other variable constant</b>":""}.`],
+      sec:[`Standard error · ${nm}`,`<span class="pill">enrichment</span> How much this coefficient would vary from sample to sample: ${f4(m.se[j])}.`],
+      t:[`t Stat · ${nm}`,`<span class="pill">enrichment</span> t = coefficient ÷ its standard error = ${f4(m.b[j])} ÷ ${f4(m.se[j])} = ${f3(m.t[j])}. The same idea as Chapter 6.`],
+      p:[`P-value · ${nm}`,`<span class="pill">enrichment</span> p = ${fpx(m.pv[j])}. ${m.pv[j]<0.05?"&lt; 0.05 → strong evidence this variable is related to travel time.":"≥ 0.05 → no strong evidence the true value differs from 0. For the intercept this is not a concern."}`],
+      ci:[`95% interval · ${nm}`,`<span class="pill">enrichment</span> The true coefficient is plausibly between ${f4(m.lo[j])} and ${f4(m.up[j])}. ${m.lo[j]>0||m.up[j]<0?"0 is outside the interval → significant.":"0 is inside the interval → not significant."}`]};
+    return D[kk]}
+  seg("xoSeg",d=>{which=d.k;act="";$("xoOut").innerHTML=`<h3>${which==="s"?"10 routes, one x":"300 routes, two x’s"}</h3><p style="margin:0">${which==="s"?"ŷ = 1.2739 + 0.0678 Miles. R² = 0.6641.":"ŷ = 0.1273 + 0.0672 Miles + 0.6900 Deliveries. R² = 0.8173, adjusted 0.8161. Standard error fell from about 1.00 h to 0.83 h."} Click a green cell.</p>`;draw()});draw()})();
+
+/* ---- 22 · adjusted R² ---- */
+(function(){const NM=["Miles","Deliveries","Gas","Highway","","Noise"];let noiseSeed=5,noise=[],hist=[];
+  const mkNoise=()=>{const r=rng(noiseSeed);noise=D300.map(()=>gauss(r))};mkNoise();
+  const btns=[...document.querySelectorAll("#arVars .tg")];btns.forEach(b=>b.onclick=()=>{b.classList.toggle("on");run()});
+  $("arNoise").onclick=()=>{noiseSeed++;mkNoise();run()};
+  function run(){const sel=btns.filter(b=>b.classList.contains("on")).map(b=>+b.dataset.v);
+    if(!sel.length){$("arOut").innerHTML="Pick at least one variable.";return}
+    const cols=sel.map(v=>v===5?noise:col(v)),m=ols(cols,TI),label=sel.map(v=>NM[v]).join(" + ");
+    const prev=hist.length?hist[hist.length-1]:null;if(!prev||prev.label!==label||label.includes("Noise"))hist.push({label,R2:m.R2,adj:m.adj,s:m.s,k:m.k});if(hist.length>5)hist.shift();
+    let msg=`<b>${label}</b> (k = ${m.k}) · R² = <b>${f4(m.R2)}</b> · adjusted R² = <b>${f4(m.adj)}</b> · std error = ${f4(m.s)} h`;
+    if(prev&&prev!==hist[hist.length-1]){const dR=m.R2-prev.R2,dA=m.adj-prev.adj;msg+=`<br>vs previous: R² ${dR>=0?"+":""}${f4(dR)}, adjusted R² ${dA>=0?"+":""}${f4(dA)}. `+(dR>=0&&dA<0?"<b style='color:#e11d48'>R² rose but adjusted R² fell → the new variable is not worth it.</b>":dA>0.005?"<b style='color:#16a34a'>Both rose clearly → a useful variable.</b>":dR>=0?"Tiny gain only.":"Removing it lost explanatory power.")}
+    $("arOut").innerHTML=msg;
+    const s=svgIn($("arChart"),640,360),L=150,x=lin(0,1,L,620),rowH=62;
+    hist.forEach((h,i)=>{const y0=14+i*rowH,last=i===hist.length-1;T(s,L-10,y0+20,h.label.length>22?h.label.slice(0,21)+"…":h.label,{"text-anchor":"end","font-size":12,"font-weight":last?800:600,fill:last?"#0f172a":"#64748b"});
+      mk("path",{d:rbar(x(0),y0+4,x(h.R2)-x(0),20,"r"),fill:"#7c3aed","fill-opacity":last?1:.45},s);T(s,x(h.R2)+6,y0+19,"R² "+f4(h.R2),{"font-size":11.5,"font-weight":700,fill:"#7c3aed"});
+      mk("path",{d:rbar(x(0),y0+27,x(h.adj)-x(0),20,"r"),fill:"#0d9488","fill-opacity":last?1:.45},s);T(s,x(h.adj)+6,y0+42,"adj "+f4(h.adj),{"font-size":11.5,"font-weight":700,fill:"#0d9488"})});
+    [0,.25,.5,.75,1].forEach(v=>{mk("line",{x1:x(v),x2:x(v),y1:8,y2:14+5*rowH,stroke:"#e2e8f0"},s);T(s,x(v),14+5*rowH+14,v.toFixed(2),{"text-anchor":"middle","font-size":11})})}
+  run()})();
+
+/* ---- 23 · residual plots ---- */
+(function(){let which=1;function draw(){const m=which?M2:MM;const f=frame($("rpChart"),600,300,[3,12],[-3,3],{xt:"Predicted time ŷ (hours)",yt:"Residual e",b:40});const {s,x,y}=f;
+  mk("line",{x1:x(3),x2:x(12),y1:y(0),y2:y(0),stroke:"#0f172a","stroke-width":1.5},s);
+  m.yh.forEach((v,i)=>mk("circle",{cx:x(v),cy:y(Math.max(-3,Math.min(3,m.e[i]))),r:3.2,fill:"#e11d48","fill-opacity":.55},s));
+  $("rpOut").innerHTML=which?`Residuals form a random band around 0 with similar spread everywhere: <b>no pattern</b>. Typical miss ≈ ${Math.round(m.s*60)} min.`:`Still no clear curve, but the band is wider: typical miss ≈ ${Math.round(m.s*60)} min. The missing variable (deliveries) is hiding in the errors.`}
+  seg("rpSeg",d=>{which=+d.k;draw()});draw();
+  const r=rng(23),P=[["Random band","ok","✅ <b>Trustworthy.</b> Centred on 0, constant spread, no shape."],["Curve","no","❌ <b>Nonlinear pattern.</b> A straight line is the wrong shape; consider a curved (quadratic) model."],["Funnel","no","❌ <b>Spread grows with ŷ.</b> Predictions for big values are much less reliable."],["Shift","no","❌ <b>Errors not independent / missing factor.</b> Two clusters suggest a variable left out (e.g. highway)."]];
+  const order=[2,0,3,1];
+  order.forEach(k=>{const d=document.createElement("div");d.innerHTML=`<b>PLOT ${String.fromCharCode(65+order.indexOf(k))}</b><div></div>`;$("rpGame").appendChild(d);
+    const s=svgIn(d.lastChild,240,110),x=lin(0,1,6,234),y=lin(-3,3,104,6);mk("line",{x1:6,x2:234,y1:y(0),y2:y(0),stroke:"#94a3b8"},s);
+    for(let i=0;i<60;i++){const u=r(),g=gauss(r);let e=k===0?g*.9:k===1?(2.2*(u-.5)**2*8-1.4)+g*.35:k===2?g*(.04+2.3*u):(u<.5?-1:1)+g*.45;mk("circle",{cx:x(u),cy:y(Math.max(-3,Math.min(3,e))),r:2.4,fill:"#e11d48","fill-opacity":.6},s)}
+    d.onclick=()=>{d.className=P[k][1];$("rpGOut").innerHTML=P[k][2]}})})();
+
+/* ---- 24 · multicollinearity ---- */
+(function(){function draw(w){const m=w==="a"?M2:MG,nm=w==="a"?["Intercept","Miles","Deliveries"]:["Intercept","Miles","Gas consumption","Deliveries"];
+  $("mcTab").innerHTML=`<thead><tr><th>Variable</th><th class="n">Coefficient</th><th class="n">p-value</th><th>Keep?</th></tr></thead><tbody>${nm.map((n,j)=>`<tr><td><b>${n}</b></td><td class="n ${j&&m.b[j]<0?"pos":""}">${f4(m.b[j])}</td><td class="n">${fp(m.pv[j])}</td><td>${j===0?"<span style='color:#64748b'>(intercept)</span>":m.pv[j]<0.05?"✅ significant":"❌ not significant"}</td></tr>`).join("")}
+    <tr class="tot"><td>Adjusted R²</td><td class="n" colspan="3" style="text-align:left">${f4(m.adj)} · std error ${f4(m.s)} h</td></tr></tbody>`;
+  $("mcOut").innerHTML=w==="a"?"Both variables are clearly significant and make business sense.":"Adding Gas changes little in fit (adj R² "+f4(MG.adj)+"), but <b>Gas gets a negative coefficient</b> (more fuel → less time?!) with p = "+MG.pv[2].toFixed(3)+", and the Miles coefficient jumps from 0.0672 to "+f4(MG.b[1])+". Miles and Gas overlap, so drop one."}
+  seg("mcSeg",d=>draw(d.k));draw("a");
+  const f=frame($("mcChart"),360,150,[35,105],[3,11.5],{xt:"Miles",yt:"Gallons",b:38,l:42,ny:4,nx:4});D300.forEach((r,i)=>mk("circle",{cx:f.x(r[0]),cy:f.y(r[2]),r:2.6,fill:"#d97706","fill-opacity":.5},f.s))})();
+
+/* ---- 25 · dummy variable ---- */
+(function(){let d=3;function draw(){const f=frame($("dmChart"),640,370,[35,105],[1,13.5],{xt:"Miles",yt:"Time, hours"});const {s,x,y}=f;const b=MH.b;
+  D300.forEach((r,i)=>{if(r[1]!==d)return;mk("circle",{cx:x(r[0]+JX[i]),cy:y(r[4]),r:4.5,fill:r[3]?"#e11d48":"#2563eb","fill-opacity":.7},s)});
+  [0,1].forEach(h=>{const c=h?"#e11d48":"#2563eb";mk("line",{x1:x(38),x2:x(102),y1:y(b[0]+b[1]*38+b[2]*d+b[3]*h),y2:y(b[0]+b[1]*102+b[2]*d+b[3]*h),stroke:c,"stroke-width":3},s)});
+  const xm=95,y0=b[0]+b[1]*xm+b[2]*d;mk("line",{x1:x(xm),x2:x(xm),y1:y(y0),y2:y(y0+b[3]),stroke:"#0f172a","stroke-width":2,"marker-end":"url(#arr)"},s);T(s,x(xm)-6,y(y0+b[3]/2)+4,"+0.998 h",{"text-anchor":"end","font-weight":800,fill:"#0f172a"})}
+  seg("dmD",q=>{d=+q.k;draw()});draw()})();
+
+/* ---- 26 · predict new routes ---- */
+(function(){const Mv=slider("npM",v=>v,draw),Dv=slider("npD",v=>v,draw);Mv.el.max=110;Mv.v=105;const R=[[301,105,3],[302,60,4],[303,95,5]];
+  $("npTab").innerHTML=`<thead><tr><th>Route</th><th class="n">Miles</th><th class="n">Deliv.</th><th class="n">ŷ (h)</th><th class="n">95% CI ±</th><th class="n">95% PI ±</th></tr></thead><tbody>${R.map(([a,m,dd])=>{const p=M2.pred([m,dd]);return`<tr data-m="${m}" data-d="${dd}"><td>${a}</td><td class="n">${m}</td><td class="n">${dd}</td><td class="n"><b>${p.y.toFixed(2)}</b></td><td class="n">${p.ci.toFixed(3)}</td><td class="n">${p.pi.toFixed(3)}</td></tr>`}).join("")}</tbody>`;
+  $("npTab").classList.add("rows");$("npTab").querySelectorAll("tbody tr").forEach(t=>t.onclick=()=>{Mv.v=+t.dataset.m;Dv.v=+t.dataset.d;draw()});
+  function draw(){const m=Mv.v,dd=Dv.v,p=M2.pred([m,dd]);$("npEq").textContent=`Route: ${m} mi, ${dd} deliver${dd>1?"ies":"y"}`;$("npY").textContent=p.y.toFixed(2)+" h";
+    $("npTab").querySelectorAll("tbody tr").forEach(t=>t.classList.toggle("sel",+t.dataset.m===m&&+t.dataset.d===dd));
+    const s=svgIn($("npChart"),600,120),x=lin(2,15,20,580);niceTicks(2,15,13).forEach(v=>{mk("line",{x1:x(v),x2:x(v),y1:20,y2:86,stroke:"#e2e8f0"},s);T(s,x(v),104,v+"",{"text-anchor":"middle","font-size":11})});
+    mk("rect",{x:x(p.y-p.pi),y:30,width:x(p.y+p.pi)-x(p.y-p.pi),height:46,rx:10,fill:"#99f6e4"},s);mk("rect",{x:x(p.y-p.ci),y:30,width:Math.max(3,x(p.y+p.ci)-x(p.y-p.ci)),height:46,fill:"#0d9488"},s);
+    mk("line",{x1:x(p.y),x2:x(p.y),y1:22,y2:84,stroke:"#0f172a","stroke-width":2.5},s);T(s,x(p.y-p.pi),22,"PI "+(p.y-p.pi).toFixed(2),{"font-size":11,"font-weight":700,fill:"#0f766e"});T(s,x(p.y+p.pi),22,(p.y+p.pi).toFixed(2),{"text-anchor":"end","font-size":11,"font-weight":700,fill:"#0f766e"});T(s,300,118,"hours",{"text-anchor":"middle","font-size":11});
+    $("npOut").innerHTML=`Plan for <b>${hm(p.y)}</b>. For this one route, 95% prediction interval: <b>${(p.y-p.pi).toFixed(2)} to ${(p.y+p.pi).toFixed(2)} h</b>. Average of many such routes: ${(p.y-p.ci).toFixed(2)} to ${(p.y+p.ci).toFixed(2)} h.${m>100?" ⚠️ "+m+" miles is just beyond the 40–100 miles in the data: mild extrapolation.":""}`}
+  draw()})();
+
+/* ---- 27 · try it ---- */
+(function(){const MGD=ols([GA,DE],TI);const ANS=[["n",MGD.b[0],0.0011],["n",MGD.b[1],0.0011],["n",MGD.b[2],0.0011],["n",MGD.R2,0.0011],["n",MGD.adj,0.0011],["n",MGD.pred([8,3]).y,0.03],["s","Miles + Deliveries"]];
+  $("tyCheck").onclick=()=>{let ok=0;$("tyTab").querySelectorAll("tr").forEach((tr,i)=>{const el=tr.querySelector("input,select"),ck=tr.querySelector(".ck"),[t,a,tol]=ANS[i];const v=el.value.trim();if(!v){ck.textContent="";return}
+      const good=t==="s"?v===a:Math.abs(parseFloat(v.replace(",","."))-a)<=tol;ck.textContent=good?"✅":"❌";if(good)ok++});
+    $("tyOut").innerHTML=`<b>${ok} / 7</b> correct. ${ok===7?"Excellent: you can run and read a regression.":"Check the ❌ rows: did you include the Labels row and pick both X columns?"}`};
+  let T0=null,iv=null;$("tyTimer").onclick=()=>{if(iv){clearInterval(iv);iv=null;$("tyTimer").textContent="⏱ Start 12:00";return}T0=Date.now();iv=setInterval(()=>{const r=Math.max(0,720-Math.floor((Date.now()-T0)/1000));$("tyTimer").textContent=`⏱ ${Math.floor(r/60)}:${String(r%60).padStart(2,"0")}`;if(!r){clearInterval(iv);iv=null}},250)}})();
+
+/* ---- 28 · answer reveal ---- */
+(function(){const rows=[...$("ans").children];let k=0;const show=()=>rows.forEach((r,i)=>r.classList.toggle("on",i<k));
+  $("ansNext").onclick=()=>{k=Math.min(rows.length,k+1);show()};$("ansAll").onclick=()=>{k=rows.length;show()};show()})();
+
+/* ======================= QUIZZES ======================= */
+const QUIZ={
+  qa:[
+    {q:"A manager predicts <b>monthly sales</b> from <b>advertising spend</b>. The dependent variable is…",o:["Advertising spend","Monthly sales","The slope","The residual"],a:1,w:"The dependent variable (y) is the outcome being predicted: sales."},
+    {q:"The least squares method chooses b₀ and b₁ to…",o:["make every residual equal to 0","minimise the sum of squared residuals Σ(y − ŷ)²","maximise the slope","make the line pass through the first and last points"],a:1,w:"That is the definition of least squares. Residuals still exist, but their squared total is as small as possible."},
+    {q:"ŷ = 1.2739 + 0.0678x (x = miles). Predicted time for a 90-mile route?",o:["6.10 h","7.38 h","8.06 h","1.34 h"],a:1,w:"1.2739 + 0.0678 × 90 = 1.2739 + 6.102 = 7.38 hours."},
+    {q:"A 75-mile route took 7.4 h. The line predicts 6.36 h. The residual is…",o:["−1.04 h (faster than predicted)","+1.04 h (slower than predicted)","13.76 h","0.0678 h"],a:1,w:"Residual = actual − predicted = 7.4 − 6.36 = +1.04 h."},
+    {q:"SST = 23.90 and SSE = 8.03. What is R²?",o:["0.336","0.664","2.976","15.87"],a:1,w:"SSR = 23.90 − 8.03 = 15.87, so R² = 15.87/23.90 = 0.664. Or R² = 1 − SSE/SST."},
+    {q:"The 10 routes were 50–100 miles. Using the line for a 250-mile route is risky because…",o:["R² is below 0.7","it is extrapolation outside the experimental region","the slope is positive","the intercept is not 0"],a:1,w:"We have no data near 250 miles, so we cannot know the straight line still holds there."}
+  ],
+  exitB:[
+    {q:"ŷ = 0.1273 + 0.0672 Miles + 0.6900 Deliveries. What does 0.6900 mean?",o:["Each delivery takes exactly 0.69 h","Holding miles constant, each extra delivery adds about 0.69 h to mean travel time","69% of time is due to deliveries","Deliveries explain 0.69 of the variation"],a:1,w:"In multiple regression, each coefficient is interpreted holding the other x’s constant."},
+    {q:"Using the same equation, predict a route of 60 miles with 4 deliveries.",o:["4.16 h","6.23 h","6.92 h","7.61 h"],a:2,w:"0.1273 + 0.0672(60) + 0.69(4) = 0.1273 + 4.032 + 2.76 = 6.92 h."},
+    {q:"You add a column of random numbers as a new x. What happens?",o:["R² falls","R² stays the same or rises slightly; adjusted R² usually falls","Both R² and adjusted R² rise a lot","The intercept becomes 0"],a:1,w:"R² never falls when you add a variable. Adjusted R² penalises useless ones."},
+    {q:"To compare a 2-variable model with a 3-variable model, the better fit measure is…",o:["R²","Adjusted R²","Multiple R","The number of observations"],a:1,w:"Adjusted R² accounts for the number of variables, so the comparison is fair."},
+    {q:"Excel shows R Square = 0.8173 for Time on Miles and Deliveries (n = 300). The correct statement is…",o:["The model is 81.73% accurate","81.73% of routes are predicted exactly","About 82% of the variation in travel time is explained by miles and deliveries","Miles causes 81.73% of travel time"],a:2,w:"R² is the proportion of variation in y explained by the model."},
+    {q:"A residual plot shows a funnel: residuals spread out more as ŷ gets larger. This means…",o:["The model is perfect","The spread of errors is not constant, so predictions for large values are less reliable","R² must be 1","We should add more observations with small ŷ"],a:1,w:"A good residual plot is a random band with constant spread around 0."}
+  ]
+};
+
+function buildQuiz(el){
+  const qs=QUIZ[el.dataset.quiz];let i=0,score=0;const res=[];
+  function render(){
+    if(i>=qs.length){const pct=Math.round(score/qs.length*100);
+      el.innerHTML=`<div class="qcard qdone"><div class="big">${score} / ${qs.length}</div><p class="lead">${pct===100?"Perfect. You are ready for Quiz 2!":pct>=60?"Good work. Review the ones you missed.":"Worth another look: revisit the slides, then try again."}</p><div class="qnav" style="justify-content:center"><button class="btn ghost" type="button">Try again</button></div></div>`;
+      el.querySelector("button").onclick=()=>{i=0;score=0;res.length=0;render()};return}
+    const q=qs[i];const L="ABCD";
+    el.innerHTML=`<div class="qhead"><div class="qdots">${qs.map((_,k)=>`<i class="${res[k]===true?"ok":res[k]===false?"no":k===i?"cur":""}"></i>`).join("")}</div><div class="qscore">Question ${i+1} of ${qs.length} · Score ${score}</div></div>
+      <div class="qcard"><div class="qq">${q.q}</div><div class="qopts">${q.o.map((o,k)=>`<button class="qopt" type="button" data-k="${k}"><span class="L">${L[k]}</span><span>${o}</span></button>`).join("")}</div>
+      <div class="qwhy"></div><div class="qnav"><button class="btn" type="button" disabled>${i===qs.length-1?"See score":"Next question"} →</button></div></div>`;
+    const why=el.querySelector(".qwhy"),nx=el.querySelector(".qnav .btn");
+    el.querySelectorAll(".qopt").forEach(b=>b.onclick=()=>{const k=+b.dataset.k,ok=k===q.a;if(ok)score++;res[i]=ok;
+      el.querySelectorAll(".qopt").forEach(x=>{x.disabled=true;if(+x.dataset.k===q.a)x.classList.add("right")});if(!ok)b.classList.add("wrong");
+      why.innerHTML=(ok?"✅ <b>Correct.</b> ":"❌ <b>Not quite.</b> ")+q.w;why.classList.add("show");
+      el.querySelector(".qscore").textContent=`Question ${i+1} of ${qs.length} · Score ${score}`;el.querySelectorAll(".qdots i")[i].className=ok?"ok":"no";nx.disabled=false;nx.focus()});
+    nx.onclick=()=>{i++;render()};
+  }
+  render();
+}
+
+/* ======================= DECK ======================= */
+const slides=[...document.querySelectorAll(".slide")];
+const deck=$("deck");
+slides.forEach(s=>s.querySelectorAll(".quiz").forEach(buildQuiz));
+document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(+b.dataset.go-1)));
+const menuList=$("menuList");
+const accOf=s=>getComputedStyle(s).getPropertyValue("--acc").trim()||"#2563eb";
+const PARTB=slides.findIndex(s=>s.classList.contains("partb"));
+slides.forEach((s,i)=>{
+  if(i===0){const h=document.createElement("h4");h.textContent=MENU_A;menuList.appendChild(h)}
+  if(i===PARTB){const h=document.createElement("h4");h.textContent=MENU_B;h.style.marginTop="14px";menuList.appendChild(h)}
+  if(!s.classList.contains("title-slide")){const f=document.createElement("div");f.className="foot";f.innerHTML=`<span>BPMNK2033 · ${i<PARTB?FOOT_A:FOOT_B}</span><span>${i+1}</span>`;s.appendChild(f)}
+  const a=document.createElement("a");a.href="#"+(i+1);a.innerHTML=`<span class="n" style="background:${accOf(s)}">${i+1}</span>${esc(s.dataset.title||"Slide "+(i+1))}`;
+  a.onclick=e=>{e.preventDefault();go(i);toggleMenu(false)};menuList.appendChild(a)});
+let cur=-1;
+function go(n){
+  n=Math.max(0,Math.min(slides.length-1,n));if(n===cur)return;
+  if(document.body.classList.contains("mobile")){cur=n;slides[n].scrollIntoView({behavior:"smooth"});return}
+  slides.forEach((s,i)=>{s.classList.toggle("active",i===n);s.classList.toggle("prev",i<n)});
+  cur=n;$("count").textContent=`${n+1} / ${slides.length}`;
+  $("progress").style.width=((n+1)/slides.length*100)+"%";
+  menuList.querySelectorAll("a").forEach((a,i)=>a.classList.toggle("cur",i===n));
+  if(location.hash!=="#"+(n+1))history.replaceState(null,"","#"+(n+1));
+  hideTip();
+  if(!timerStarted&&n>0&&n!==PARTB)startTimer();
+}
+function fit(){
+  const mobile=window.innerWidth<760;document.body.classList.toggle("mobile",mobile);
+  if(mobile){deck.style.transform="";return}
+  const sc=Math.min(window.innerWidth/1320,(window.innerHeight-70)/736);deck.style.transform=`scale(${sc})`;
+}
+window.addEventListener("resize",fit);
+document.addEventListener("keydown",e=>{
+  if(e.target.matches("input,select,textarea"))return;
+  if(document.body.classList.contains("mobile"))return;
+  const k=e.key;
+  if(["ArrowRight","PageDown"," "].includes(k)){e.preventDefault();go(cur+1)}
+  else if(["ArrowLeft","PageUp"].includes(k)){e.preventDefault();go(cur-1)}
+  else if(k==="Home")go(0);else if(k==="End")go(slides.length-1);
+  else if(k==="m"||k==="M")toggleMenu();else if(k==="f"||k==="F")toggleFs();else if(k==="t"||k==="T")toggleTimer();
+  else if(k==="Escape")toggleMenu(false);
+});
+$("prevBtn").onclick=()=>go(cur-1);
+$("nextBtn").onclick=()=>go(cur+1);
+$("menuBtn").onclick=()=>toggleMenu();
+$("scrim").onclick=()=>toggleMenu(false);
+$("fsBtn").onclick=toggleFs;
+function toggleMenu(v){const m=$("menu");const o=v===undefined?!m.classList.contains("open"):v;m.classList.toggle("open",o);$("scrim").classList.toggle("show",o)}
+function toggleFs(){if(!document.fullscreenElement)document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});else document.exitFullscreen()}
+let tx=null;document.addEventListener("touchstart",e=>{if(e.target.closest(".panel,.quiz,select,.chart,.choose,.tdes,.dash,.heatwrap"))return;tx=e.touches[0].clientX},{passive:true});
+document.addEventListener("touchend",e=>{if(tx===null||document.body.classList.contains("mobile"))return;const dx=e.changedTouches[0].clientX-tx;if(Math.abs(dx)>60)go(cur+(dx<0?1:-1));tx=null});
+const LIMIT=70*60;let tStart=0,tAcc=0,tRun=false,timerStarted=false;const tEl=$("timer");
+function startTimer(){timerStarted=true;if(!tRun){tRun=true;tStart=Date.now()}}
+function toggleTimer(){timerStarted=true;if(tRun){tAcc+=Date.now()-tStart;tRun=false}else{tRun=true;tStart=Date.now()}paint()}
+function paint(){const s=Math.floor((tAcc+(tRun?Date.now()-tStart:0))/1000);const mm=String(Math.floor(s/60)).padStart(2,"0"),ss=String(s%60).padStart(2,"0");
+  tEl.textContent=(tRun?"⏸ ":"▶ ")+mm+":"+ss;tEl.classList.toggle("over",s>LIMIT)}
+setInterval(paint,1000);
+tEl.onclick=toggleTimer;tEl.ondblclick=()=>{tAcc=0;tRun=false;timerStarted=false;paint()};
+fit();
+const h0=parseInt(location.hash.slice(1),10);go(isNaN(h0)?0:h0-1);
+window.addEventListener("hashchange",()=>{const n=parseInt(location.hash.slice(1),10);if(!isNaN(n))go(n-1)});
+
+</script>
+</body>
+</html>

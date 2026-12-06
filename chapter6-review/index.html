@@ -715,6 +715,9 @@ body.mobile .kpirow{grid-template-columns:1fr 1fr}
 .flip.one .fc2{min-height:0;padding:10px 14px}
 .flip.one{gap:8px}
 .flip.one .fc2:not(.on) span{max-height:20px;overflow:hidden}
+table.dt.court td{font-size:14.5px;padding:9px 10px;vertical-align:top}
+table.dt.court td:first-child{color:#475569;width:42%}
+#wdGame .chc{padding:8px 12px}#wdGame .chc .q{font-size:14.5px}
 </style>
 </head>
 <body>
@@ -781,6 +784,32 @@ body.mobile .kpirow{grid-template-columns:1fr 1fr}
       </div>
     </div>
     <div class="panel"><div class="chart" id="stChart"></div><div class="out" id="stOut">The t curve for 29 df. Press <b>Next step</b>.</div></div>
+  </div>
+</section>
+
+<!-- 4b COURT -->
+<section class="slide" data-title="Why “reject H₀”, never “accept H₀”" data-acc="rose">
+  <div class="kicker">Plain-language recap · the courtroom</div>
+  <h2>A hypothesis test is a trial: H₀ is “innocent until proven guilty”</h2>
+  <div class="cols" style="grid-template-columns:1.15fr .95fr">
+    <div>
+      <table class="dt court">
+        <thead><tr><th>In court</th><th>In a hypothesis test</th></tr></thead>
+        <tbody>
+          <tr><td>The accused is presumed <b>innocent</b></td><td><b>H₀</b> is presumed true: delivery ≤ 48 h, “nothing has changed”</td></tr>
+          <tr><td>The prosecutor must bring <b>evidence</b> of guilt</td><td>The data must bring <b>evidence</b> for Hₐ: delivery &gt; 48 h</td></tr>
+          <tr><td>Strong evidence → <b style="color:#16a34a">“Guilty”</b></td><td>Small p-value (p &lt; α) → <b style="color:#16a34a">“Reject H₀”</b></td></tr>
+          <tr><td>Weak evidence → <b style="color:#2563eb">“Not guilty”</b>, never “innocent”</td><td>Large p-value → <b style="color:#2563eb">“Do not reject H₀”</b>, never “accept H₀”</td></tr>
+          <tr><td>Jailing an innocent person</td><td><b style="color:#e11d48">Type I error</b>: a false alarm (probability α)</td></tr>
+          <tr><td>A guilty person walks free</td><td><b style="color:#e11d48">Type II error</b>: a missed signal (probability β)</td></tr>
+        </tbody>
+      </table>
+      <div class="callout" style="margin-top:10px">“Reject H₀” <b>does</b> mean the evidence supports Hₐ, so “there is evidence that delivery is slower” is correct. We avoid “accept” because evidence is not <b>proof</b>.</div>
+    </div>
+    <div>
+      <div class="ctl"><span class="lab">Right or wrong wording?</span><span class="pill" id="wdScore">0 / 4</span></div>
+      <div class="choose" id="wdGame" style="grid-template-columns:1fr"></div>
+    </div>
   </div>
 </section>
 
@@ -967,7 +996,7 @@ body.mobile .kpirow{grid-template-columns:1fr 1fr}
   <button id="timer" title="Lecture timer — click to start/pause, double-click to reset (T)">▶ 00:00</button>
   <button id="fsBtn" title="Full screen (F)" aria-label="Full screen">⛶</button>
   <button id="prevBtn" aria-label="Previous">‹</button>
-  <span class="count" id="count">1 / 15</span>
+  <span class="count" id="count">1 / 16</span>
   <button id="nextBtn" aria-label="Next">›</button>
 </div>
 <script>
@@ -1069,10 +1098,19 @@ RENDER.sw=g=>{const S=DATA.SW,gs=g==="B"?["C","D"]:[g];const r=(lab,k1)=>{const 
     const s=svgIn($("stChart"),600,300),x=lin(-4,4,40,580),y=lin(0,0.42,256,14);const df=29,tv=2.2469,cv=1.6991;
     let d="";for(let t=-4;t<=4.001;t+=0.05)d+=(d?"L":"M")+x(t)+","+y(tpdf(t,df));mk("path",{d,fill:"none",stroke:"#0f172a","stroke-width":2.5},s);
     [-4,-2,0,2,4].forEach(v=>T(s,x(v),280,v,{"text-anchor":"middle","font-size":11}));mk("line",{x1:40,x2:580,y1:256,y2:256,stroke:"#94a3b8"},s);
-    if(st>=2){let a=`M${x(cv)},${y(0)}`;for(let t=cv;t<=4;t+=0.05)a+=`L${x(t)},${y(tpdf(t,df))}`;a+=`L${x(4)},${y(0)}Z`;mk("path",{d:a,fill:"#fecaca"},s);T(s,x(cv),y(0.06),"reject zone α = 0.05",{"font-size":11,fill:"#b91c1c","font-weight":700})}
+    if(st>=2){let a=`M${x(cv)},${y(0)}`;for(let t=cv;t<=4;t+=0.05)a+=`L${x(t)},${y(tpdf(t,df))}`;a+=`L${x(4)},${y(0)}Z`;mk("path",{d:a,fill:"#fecaca"},s);mk("line",{x1:x(cv),x2:x(cv),y1:y(0),y2:y(0.19),stroke:"#e11d48","stroke-width":1.5,"stroke-dasharray":"4 3"},s);T(s,x(cv),y(0.19)-6,"t* = 1.699",{"font-size":11.5,fill:"#b91c1c","font-weight":800,"text-anchor":"middle"})}
     if(st>=3){let a=`M${x(tv)},${y(0)}`;for(let t=tv;t<=4;t+=0.05)a+=`L${x(t)},${y(tpdf(t,df))}`;a+=`L${x(4)},${y(0)}Z`;mk("path",{d:a,fill:"#0d9488","fill-opacity":.6},s);mk("line",{x1:x(tv),x2:x(tv),y1:y(0),y2:y(0.3),stroke:"#0d9488","stroke-width":2.5},s);T(s,x(tv)+6,y(0.3),"t = 2.247 · p = 0.0162",{"font-size":12.5,"font-weight":800,fill:"#0f766e"})}
-    $("stOut").innerHTML=["The t curve for 29 df. Press <b>Next step</b>.","Hₐ points <b>up</b> (“more than 48”), so all of α sits in the upper tail.","Values beyond t = 1.699 would be rare if H₀ were true.","Our t = 2.247 lands in the reject zone; the teal area is the p-value.","Decision: <b>Reject H₀</b>. Then always write the conclusion in business words."][st]}
+    $("stOut").innerHTML=["The t curve for 29 df. Press <b>Next step</b>.","Hₐ points <b>up</b> (“more than 48”), so all of α sits in the upper tail.","The red reject zone starts at t* = 1.699: values beyond it would be rare (5%) if H₀ were true.","Our t = 2.247 lands in the reject zone; the teal area is the p-value.","Decision: <b>Reject H₀</b>. Then always write the conclusion in business words."][st]}
   $("stNext").onclick=()=>{st=Math.min(4,st+1);draw()};$("stReset").onclick=()=>{st=0;draw()};draw()})();
+
+/* ---- 4b wording game ---- */
+(function(){let sc=0;const O=["✅ Correct","❌ Wrong"];const Q=[
+ ["“Reject H₀. There is evidence that average delivery time is above 48 hours.”",O[0],"Clear decision plus a business conclusion."],
+ ["“Do not reject H₀, so satisfaction is proven to be at least 80%.”",O[1],"Weak evidence is not proof. Say: not enough evidence that satisfaction is below 80%."],
+ ["“We accept H₀ because p = 0.110.”",O[1],"Never “accept H₀”. Write: do not reject H₀."],
+ ["“Reject H₀, so it is 100% certain deliveries are late.”",O[1],"There is still a small chance of a false alarm (Type I error, up to α = 5%)."]];
+ const host=$("wdGame");Q.forEach(([q,a,why])=>{const d=document.createElement("div");d.className="chc";d.innerHTML=`<div class="q">${q}</div><div class="opts">${O.map(t=>`<button>${t}</button>`).join("")}</div><div class="why"></div>`;
+  d.querySelectorAll("button").forEach(b=>b.onclick=()=>{const ok=b.textContent===a;if(ok)sc++;d.classList.add(ok?"ok":"no");d.querySelectorAll("button").forEach(x=>{x.disabled=true;if(x.textContent===a)x.classList.add("r")});if(!ok)b.classList.add("w");d.querySelector(".why").innerHTML=why;$("wdScore").textContent=sc+" / 4"});host.appendChild(d)})})();
 
 /* ---- 5 alpha ---- */
 (function(){const P=[["Task 1 · delivery > 48 h",0.0162],["Task 2 · satisfaction < 80%",0.1103],["Task 3 · basket ≠ RM 85",0.0352]];

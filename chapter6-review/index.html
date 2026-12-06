@@ -1108,7 +1108,7 @@ RENDER.sw=g=>{const S=DATA.SW,gs=g==="B"?["C","D"]:[g];const r=(lab,k1)=>{const 
  ["“Reject H₀. There is evidence that average delivery time is above 48 hours.”",O[0],"Clear decision plus a business conclusion."],
  ["“Do not reject H₀, so satisfaction is proven to be at least 80%.”",O[1],"Weak evidence is not proof. Say: not enough evidence that satisfaction is below 80%."],
  ["“We accept H₀ because p = 0.110.”",O[1],"Never “accept H₀”. Write: do not reject H₀."],
- ["“Reject H₀, so it is 100% certain deliveries are late.”",O[1],"There is still a small chance of a false alarm (Type I error, up to α = 5%)."]];
+ ["“Reject H₀, so it is 100% certain deliveries are late.”",O[1],"We set α = 5%, so we accepted a small risk of a false alarm (Type I error). Strong evidence is not 100% proof. (95% confidence level ↔ α = 5%.)"]];
  const host=$("wdGame");Q.forEach(([q,a,why])=>{const d=document.createElement("div");d.className="chc";d.innerHTML=`<div class="q">${q}</div><div class="opts">${O.map(t=>`<button>${t}</button>`).join("")}</div><div class="why"></div>`;
   d.querySelectorAll("button").forEach(b=>b.onclick=()=>{const ok=b.textContent===a;if(ok)sc++;d.classList.add(ok?"ok":"no");d.querySelectorAll("button").forEach(x=>{x.disabled=true;if(x.textContent===a)x.classList.add("r")});if(!ok)b.classList.add("w");d.querySelector(".why").innerHTML=why;$("wdScore").textContent=sc+" / 4"});host.appendChild(d)})})();
 
